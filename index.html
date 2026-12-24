@@ -1,36 +1,165 @@
 <!doctype html>
 <html lang="ro">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#060608" />
-  <title>Grand Hotel Bucharest · Tur 3D Interactiv</title>
-  <style>
-    html,body{margin:0;height:100%;background:#060608;color:#f4f0e8;font-family:-apple-system,BlinkMacSystemFont,sans-serif;display:grid;place-items:center}
-    .box{text-align:center;padding:24px}
-    .links{margin-top:16px;display:flex;gap:12px;justify-content:center}
-    a{color:#d8b77d;border:1px solid rgba(216,183,125,.4);padding:10px 16px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:600}
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<title>Grand Hotel Bucharest, 3D</title>
+<meta name="description" content="Prezentare 3D: turnul din centrul Bucureștiului și un apartament cu două dormitoare prin care te plimbi liber, ziua, la apus sau noaptea. Proiect demonstrativ.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Grand Hotel Bucharest, 3D">
+<meta property="og:description" content="Turnul din centrul Bucureștiului și un apartament cu două dormitoare prin care te plimbi liber, ziua, la apus sau noaptea. Proiect demonstrativ.">
+<meta property="og:image" content="https://raulciolea.github.io/real_estate_demo3d/assets/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23000'/%3E%3Cpath fill='%23f2c27a' d='M11 5h10v1.6H11zm0 4h10v1.6H11zm0 4h10v1.6H11zm0 4h10v1.6H11zm0 4h10v1.6H11zm0 4h10v1.6H11z'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/bodoni-moda-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <div class="box">
-    <p>Se încarcă experiența 3D Grand Hotel Bucharest…</p>
-    <div class="links">
-      <a href="./desktop.html">Varianta Desktop</a>
-      <a href="./mobile.html">Varianta Telefon</a>
+<body data-view="site">
+<a class="skip" href="#apartament" data-t="skip">Sari la conținut</a>
+
+<!-- the opening scene: type behind the tower, the tower itself, type in front of it -->
+<div class="hero-back" aria-hidden="true"><span>Grand</span><span>Hotel</span></div>
+<canvas id="gl" tabindex="-1" aria-label="Scena 3D. Trage ca să privești în jur." data-l="aCanvas"></canvas>
+<div class="hero-front">
+  <header class="top">
+    <nav aria-label="Secțiuni" data-l="aSee"><a href="#camere" data-t="nRooms">Camere</a><a href="#lumina" data-t="nLight">Lumină</a><a href="#etaje" data-t="nFloors">Etaje</a><a href="#planul" data-t="nPlan">Plan</a></nav>
+    <button class="lang" type="button" aria-label="Switch to English" data-l="aLang">EN</button>
+  </header>
+  <h1 class="vh">Grand Hotel Bucharest, 3D</h1>
+  <p class="hero-text" data-t="lead">Un apartament cu două dormitoare, sus în turn. Te plimbi prin camere, ieși pe terasă și alegi ora la care vezi orașul.</p>
+  <div class="hero-go">
+    <button class="btn solid" type="button" data-go="film" data-t="start">Pornește turul</button>
+    <button class="btn" type="button" data-go="living" data-t="free">Plimbă-te singur</button>
+  </div>
+  <div class="hero-word" aria-hidden="true">Bucharest</div>
+  <p class="hero-note" data-t="note">Demonstrație 3D, fără legătură cu hotelul sau cu proprietarul clădirii.</p>
+  <p class="hero-load" role="status"></p>
+</div>
+
+<main id="site">
+  <section class="facts" id="apartament">
+    <h2 data-t="aptHead">Două dormitoare, două băi și o terasă de aproape șapte metri lățime, spre piață.</h2>
+    <dl>
+      <div><dt data-t="fUse">Suprafață utilă</dt><dd><span data-num="72,31">72,31</span> m²</dd></div>
+      <div><dt data-t="fBal">Balcoane</dt><dd><span data-num="16,14">16,14</span> m²</dd></div>
+      <div><dt data-t="fAll">Suprafață totală</dt><dd><span data-num="88,45">88,45</span> m²</dd></div>
+      <div><dt data-t="fDir">Orientare</dt><dd data-t="fDirV">Sud-sud-vest</dd></div>
+      <div><dt data-t="fPrice">Preț</dt><dd data-t="fPriceV">la cerere</dd></div>
+    </dl>
+  </section>
+
+  <section class="rooms" id="camere">
+    <h2 class="vh" data-t="nRooms">Camere</h2>
+    <ul class="index"></ul>
+    <div class="show" aria-hidden="true"><div class="pics"></div></div>
+    <p class="aside" data-t="aptText">Poți începe din orice cameră. Ușa se deschide în 3D, exact acolo.</p>
+  </section>
+
+  <section class="light" id="lumina">
+    <h2 data-t="lightHead">Livingul la trei ore din zi</h2>
+    <div class="slices"></div>
+    <p data-t="lightText">Lumina a fost calculată separat pentru prânz, apus și noapte, cu umbrele și lămpile ei. Alege una și intră.</p>
+  </section>
+
+  <section class="floors" id="etaje">
+    <h2 data-t="floorsHead">Alege etajul</h2>
+    <p class="digits" aria-hidden="true">18</p>
+    <div class="slab"><picture><img alt="" loading="lazy" decoding="async"></picture><svg class="beam" aria-hidden="true"></svg></div>
+    <div class="pick">
+      <p class="high" aria-live="polite"></p>
+      <input type="range" min="4" max="20" step="1" value="18" aria-label="Alege etajul" data-l="aFloors">
+      <p class="small" data-t="floorsText">Priveliștea se schimbă cu fiecare etaj. Înălțimile sunt măsurate în modelul 3D.</p>
+      <button class="btn" type="button" data-go="balcony1"></button>
+    </div>
+  </section>
+
+  <section class="versus" id="referinta">
+    <div class="vs-head"><h2 data-t="vsHead">Construit după imaginile de referință</h2><p data-t="vsText">Ambele imagini sunt făcute din același loc. Trage linia și compară.</p><div class="vs-tabs"></div></div>
+    <div class="wipe"><img class="b" alt="" loading="lazy" decoding="async"><img class="a" alt="" loading="lazy" decoding="async"><span class="tag l"></span><span class="tag r"></span><i></i><input type="range" min="0" max="100" value="50" step="0.1" aria-label="Mută linia dintre imaginea de referință și scena 3D" data-l="aWipe"></div>
+  </section>
+
+  <section class="cut" id="planul">
+    <h2 data-t="planHead">Plan</h2>
+    <div class="model"><img alt="" loading="lazy" decoding="async"><div class="pins"></div></div>
+    <p data-t="planText">Ridică tavanul și privește înăuntru. De aici poți intra în orice cameră.</p>
+    <ul class="areas"></ul>
+  </section>
+
+  <section class="last">
+    <img alt="" loading="lazy" decoding="async">
+    <h2 data-t="lastHead">Ușa terasei este deschisă.</h2>
+    <div><button class="btn solid" type="button" data-go="film" data-t="start">Pornește turul</button><button class="btn" type="button" data-go="living" data-t="free">Plimbă-te singur</button></div>
+  </section>
+
+  <footer>
+    <p data-t="ft1">Proiect demonstrativ pentru prezentarea unui apartament rezidențial. Nu are legătură cu hotelul sau cu proprietarul clădirii, iar nimic de aici nu este o ofertă.</p>
+    <p data-t="ft2">Imaginile de referință ale interiorului au fost făcute cu instrumente AI. Scena 3D le urmează, împreună cu planul apartamentului.</p>
+    <p data-t="ft3">Date de hartă: contribuitorii OpenStreetMap, prin Overture Maps Foundation. Înălțimile și fațadele clădirilor vecine sunt aproximative.</p>
+    <p><span data-t="ft4">Realizat de Raul-Cristian Ciolea.</span> <a href="https://github.com/raulciolea/real_estate_demo3d" rel="noopener" data-t="ftCode">Codul sursă</a></p>
+  </footer>
+</main>
+<button class="float glass" type="button" data-go="film" data-t="start" tabindex="-1">Pornește turul</button>
+
+<!-- the tour -->
+<div id="ui" inert>
+  <button class="u-close glass" type="button" data-do="leave"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg><span data-t="back">Închide</span></button>
+  <div class="u-title" aria-live="polite"><h2></h2><p></p></div>
+  <figure class="u-map glass" aria-label="Planul apartamentului" data-l="aMap"></figure>
+  <div class="u-tags"></div>
+  <div class="u-call" aria-hidden="true"><i></i><b></b><span></span></div>
+  <p class="u-hello" aria-hidden="true"></p>
+  <p class="u-hint glass" role="status"></p>
+  <div class="u-stick" role="application" aria-label="Mergi" data-l="aStick"><i></i></div>
+
+  <div class="u-cmp" hidden>
+    <div class="frame"><div class="pic"><img alt=""></div><i class="bar"></i></div>
+    <span class="tag l"></span><span class="tag r"></span>
+    <input type="range" min="0" max="100" value="50" step="0.1" aria-label="Mută linia dintre imaginea de referință și scena 3D" data-l="aWipe">
+    <div class="names glass"></div>
+  </div>
+
+  <div class="u-end glass" hidden>
+    <h2 data-t="endHead">Rămâi cât vrei.</h2>
+    <div><button class="btn solid" type="button" data-go="living" data-t="endFree">Plimbă-te singur</button><button class="btn" type="button" data-go="film" data-t="endAgain">Vezi din nou</button><button class="btn" type="button" data-go="plan" data-t="endPlan">Vezi planul</button><button class="btn" type="button" data-do="leave" data-t="endBack">Înapoi la pagină</button></div>
+  </div>
+
+  <div class="dock glass" role="toolbar" aria-label="Comenzile turului" data-l="aDock">
+    <div class="d-film">
+      <button type="button" data-do="play" aria-label="Pornește sau oprește turul" data-l="aPlay"><svg class="ring" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.5"/><circle cx="20" cy="20" r="18.5" pathLength="100"/></svg><svg class="ic" viewBox="0 0 20 20"><path class="p" d="M7.2 4.8v10.4L15.6 10z"/><path class="h" d="M6.6 5v10M13.4 5v10"/></svg></button>
+      <span data-t="tour">Tur ghidat</span>
+    </div>
+    <div class="d-time"><div class="track"><i></i><input type="range" min="0" max="99" step="0.1" value="0" aria-label="Poziția în tur" data-l="aTime"></div><div class="stops"></div><button type="button" data-do="next" aria-label="Oprirea următoare" data-l="aNext"><svg viewBox="0 0 20 20"><path d="M6 5l6 5-6 5M14.5 5v10"/></svg></button></div>
+    <div class="d-modes"><button type="button" data-go="tower" data-t="mTower">Turnul</button><button type="button" data-go="apartment" data-t="mApt">Apartamentul</button><button type="button" data-go="plan" data-t="mPlan">Planul</button><button type="button" data-go="city" data-t="mCity">Orașul</button></div>
+    <div class="d-light"><div class="track"><i></i><input type="range" min="0" max="100" step="1" value="58" aria-label="Ora din zi" data-l="aLight"></div><div class="names"><button type="button" data-n="0" data-t="day">Zi</button><button type="button" data-n="0.58" data-t="sunset">Apus</button><button type="button" data-n="1" data-t="night">Noapte</button></div></div>
+    <div class="d-floor"><button type="button" data-do="less" aria-label="Un etaj mai jos" data-l="aLess"><svg viewBox="0 0 20 20"><path d="M5.5 8l4.5 4.5L14.5 8"/></svg></button><button type="button" class="now" data-do="floors" aria-expanded="false"><small data-t="floorWord">Etaj</small><b>18</b></button><button type="button" data-do="more" aria-label="Un etaj mai sus" data-l="aMore"><svg viewBox="0 0 20 20"><path d="M5.5 12.5L10 8l4.5 4.5"/></svg></button></div>
+    <div class="d-more"><button type="button" data-do="refs" data-t="refs">Referință</button><button type="button" class="q" data-do="help" aria-label="Cum funcționează" data-l="help"><svg viewBox="0 0 20 20"><path d="M7.4 7.6a2.6 2.6 0 1 1 3.8 2.4c-.8.5-1.2.9-1.2 1.9M10 14.7v.1"/></svg></button><button type="button" class="q" data-do="full" aria-label="Ecran complet" data-l="full"><svg viewBox="0 0 20 20"><path d="M4 8V4h4M12 4h4v4M16 12v4h-4M8 16H4v-4"/></svg></button></div>
+    <div class="d-tabs">
+      <button type="button" data-do="play"><svg viewBox="0 0 20 20"><path class="p" d="M7.2 4.8v10.4L15.6 10z"/><path class="h" d="M6.6 5v10M13.4 5v10"/></svg><span data-t="dTour">Tur</span></button>
+      <button type="button" data-sheet="rooms"><svg viewBox="0 0 20 20"><path d="M3.5 16.5v-13h13v13zM3.5 10.5H10M10 16.5v-9M10 7.5h6.5"/></svg><span data-t="dRooms">Camere</span></button>
+      <button type="button" data-sheet="light"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.6v1.8M10 15.6v1.8M2.6 10h1.8M15.6 10h1.8M4.8 4.8l1.2 1.2M14 14l1.2 1.2M15.2 4.8L14 6M6 14l-1.2 1.2"/></svg><span data-t="dLight">Lumină</span></button>
+      <button type="button" data-sheet="floor"><svg viewBox="0 0 20 20"><path d="M5 17V3h10v14M8 6.4h4M8 10h4M8 13.6h4"/></svg><span data-t="dFloor">Etaj</span></button>
+      <button type="button" data-sheet="more"><svg viewBox="0 0 20 20"><path d="M4 6h12M4 10h12M4 14h12"/></svg><span data-t="dMore">Mai mult</span></button>
     </div>
   </div>
-  <script>
-    (function(){
-      var p = new URLSearchParams(location.search);
-      var forced = p.get('view');
-      var isPhone = forced === 'mobile'
-        ? true
-        : forced === 'desktop'
-          ? false
-          : (window.innerWidth <= 820 && ('ontouchstart' in window || navigator.maxTouchPoints > 0 || /Android|iPhone|iPod/i.test(navigator.userAgent)));
-      location.replace(isPhone ? './mobile.html' : './desktop.html');
-    })();
-  </script>
+  <div class="sheet glass" hidden></div>
+  <div class="veil"></div>
+</div>
+
+<dialog id="how">
+  <h2 data-t="hHead">Cum te miști</h2>
+  <dl>
+    <div><dt data-t="hLook">Privești în jur</dt><dd data-t="hLookV">tragi cu mouse-ul sau cu degetul</dd></div>
+    <div><dt data-t="hGo">Mergi</dt><dd data-t="hGoV">apeși pe podea sau folosești W A S D și săgețile; pe telefon, cercul din stânga jos</dd></div>
+    <div><dt data-t="hRoom">Schimbi camera</dt><dd data-t="hRoomV">apeși un nume din imagine, o cameră pe planul mic sau din lista camerelor</dd></div>
+    <div><dt data-t="hLight">Schimbi ora</dt><dd data-t="hLightV">alegi zi, apus sau noapte</dd></div>
+    <div><dt data-t="hFloor">Schimbi etajul</dt><dd data-t="hFloorV">priveliștea de la geam se schimbă cu el</dd></div>
+    <div><dt data-t="hTour">Turul ghidat</dt><dd data-t="hTourV">bara de spațiu îl oprește, iar dacă tragi poți privi în jur</dd></div>
+    <div class="dir"><dt data-t="hDir">Direcția privirii</dt><dd><span></span><button class="btn" type="button" data-t="switchDir">Schimbă</button></dd></div>
+  </dl>
+  <button class="btn solid x" type="button" data-t="close">Am înțeles</button>
+</dialog>
+<script src="app.js" defer></script>
 </body>
 </html>
