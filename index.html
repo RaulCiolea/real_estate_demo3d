@@ -17,112 +17,65 @@
 <link rel="apple-touch-icon" href="assets/touch-icon.png">
 <link rel="preload" href="assets/fonts/rc-display.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/hanken-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=5cbec89b">
 </head>
 <body data-view="site">
-<a class="skip" href="#apartament" data-t="skip">Sari la conținut</a>
+<a class="skip" href="#camere" data-t="skip">Sari la conținut</a>
 
 <header class="bar">
   <a class="brand" href="#sus">
     <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19.25"/><path d="M11.84 22.94Q11.84 23.71 11.87 24.28Q11.89 24.86 11.92 25.27Q11.95 25.69 12 25.97Q12.05 26.25 12.1 26.44V26.48H9.94V26.44Q9.99 26.25 10.04 25.97Q10.09 25.69 10.12 25.27Q10.15 24.86 10.18 24.29Q10.2 23.72 10.2 22.94V17.06Q10.2 16.29 10.18 15.72Q10.15 15.15 10.12 14.73Q10.09 14.32 10.04 14.03Q9.99 13.75 9.94 13.56V13.52L10.32 13.56Q10.49 13.58 10.7 13.58Q10.91 13.58 11.14 13.58Q11.49 13.58 12.09 13.5Q12.69 13.41 13.62 13.41Q14.49 13.41 15.23 13.65Q15.96 13.88 16.5 14.33Q17.05 14.79 17.35 15.44Q17.65 16.1 17.65 16.93Q17.65 17.58 17.48 18.13Q17.32 18.69 17.01 19.14Q16.71 19.59 16.29 19.94Q15.86 20.29 15.34 20.52L18.51 24.98Q18.74 25.31 18.95 25.55Q19.15 25.8 19.34 25.97Q19.52 26.15 19.69 26.26Q19.86 26.38 20.04 26.44V26.48H17.43Q17.41 26.3 17.26 26.02Q17.11 25.73 16.91 25.45L13.71 20.95Q13.5 20.96 13.3 20.98Q13.09 20.99 12.87 20.99Q12.62 20.99 12.36 20.97Q12.1 20.96 11.84 20.91ZM11.84 20.21Q12.09 20.26 12.34 20.28Q12.59 20.31 12.83 20.31Q13.5 20.31 14.06 20.1Q14.62 19.9 15.02 19.48Q15.41 19.07 15.63 18.45Q15.84 17.83 15.84 17Q15.84 16.32 15.69 15.77Q15.54 15.22 15.23 14.84Q14.93 14.45 14.47 14.24Q14.01 14.03 13.4 14.03Q12.77 14.03 12.4 14.09Q12.03 14.15 11.84 14.23ZM31.35 15.51 31.26 15.54Q30.56 14.89 29.57 14.51Q28.58 14.12 27.4 14.12Q26.26 14.12 25.31 14.47Q24.36 14.83 23.68 15.51Q23 16.19 22.62 17.17Q22.24 18.16 22.24 19.41Q22.24 20.79 22.6 21.99Q22.96 23.19 23.68 24.06Q24.39 24.94 25.46 25.44Q26.53 25.94 27.96 25.94Q28.47 25.94 28.99 25.83Q29.5 25.73 29.98 25.51Q30.45 25.3 30.87 25Q31.29 24.7 31.63 24.31L31.73 24.37L31.01 26.21Q30.33 26.48 29.52 26.62Q28.7 26.76 27.87 26.76Q26.2 26.76 24.81 26.27Q23.42 25.79 22.43 24.9Q21.43 24.02 20.87 22.78Q20.32 21.53 20.32 20.02Q20.32 19.16 20.54 18.33Q20.76 17.5 21.18 16.75Q21.61 16 22.23 15.37Q22.85 14.74 23.65 14.28Q24.45 13.82 25.42 13.56Q26.38 13.3 27.5 13.3Q29.24 13.3 30.73 13.84Z"/></svg>
     <span>Interactive 3D Tour</span><span>Raul Ciolea</span>
   </a>
-  <nav aria-label="Secțiuni" data-l="aSee">
-    <a href="#camere" data-t="nRooms">Camere</a><a href="#lumina" data-t="nLight">Lumină</a><a href="#etaje" data-t="nFloors">Etaje</a><a href="#planul" data-t="nPlan">Plan</a>
-  </nav>
   <button class="lang" type="button" aria-label="Switch to English" data-l="aLang">EN</button>
-  <button class="btn solid" type="button" data-go="film" data-t="start">Pornește turul</button>
-  <button class="open-menu" type="button" aria-haspopup="dialog" data-t="menu">Meniu</button>
+  <button class="btn" type="button" data-go="film"><span class="long" data-t="start">Pornește turul</span><span class="short" data-t="enter">Intră</span></button>
 </header>
 
 <canvas id="gl" tabindex="-1" aria-label="Scena 3D. Trage ca să privești în jur." data-l="aCanvas"></canvas>
+<i class="shade" aria-hidden="true"></i>
 
 <main id="site">
-  <!-- the tower alone on black; the line of one floor runs on over the page and carries the title -->
-  <section class="hero" id="sus">
-    <p class="hero-line" aria-hidden="true"><span data-t="lineText">59 m deasupra străzii</span><i></i></p>
-    <div class="hero-text">
-      <h1 data-t="h1">Un apartament la etajul 18, deasupra Bucureștiului</h1>
-      <p class="lead" data-t="lead">Te plimbi prin camere, ieși pe terasă și alegi ora la care vezi orașul.</p>
-      <div class="go">
-        <button class="btn solid" type="button" data-go="film" data-t="start">Pornește turul</button>
-        <button class="btn" type="button" data-go="living" data-t="free">Plimbă-te singur</button>
+  <!-- the scene stays in its place and changes with the page; the words take turns in front of it -->
+  <section class="story" id="sus">
+    <div class="frame">
+      <div class="say hero on">
+        <h1 data-t="h1">București, de la etajul 18</h1>
+        <p class="lead" data-t="lead">Un apartament de 88 m² prin care te plimbi în 3D.</p>
+        <div class="go">
+          <button class="btn solid" type="button" data-go="film" data-t="start">Pornește turul</button>
+          <button class="word" type="button" data-go="living" data-t="free">Plimbă-te singur</button>
+        </div>
+        <p class="note" data-t="note">Demo-concept neoficial, fără legătură cu hotelul din clădire.</p>
       </div>
-      <p class="note" data-t="note">Demo-concept neoficial. Nu are legătură cu hotelul din clădire sau cu proprietarul ei.</p>
-    </div>
-    <p class="hero-load" role="status"></p>
-  </section>
-
-  <section class="home" id="apartament">
-    <div class="shot"><img alt="" loading="lazy" decoding="async"></div>
-    <div class="about">
-      <h2 data-t="aptHead">Două dormitoare, două băi și o terasă de aproape șapte metri, spre piață</h2>
-      <dl>
-        <div><dt data-t="fUse">Suprafață utilă</dt><dd><span data-num="72,31">72,31</span> m²</dd></div>
-        <div><dt data-t="fBal">Balcoane</dt><dd><span data-num="16,14">16,14</span> m²</dd></div>
-        <div><dt data-t="fAll">Suprafață totală</dt><dd><span data-num="88,45">88,45</span> m²</dd></div>
-        <div><dt data-t="fDir">Orientare</dt><dd data-t="fDirV">Sud-sud-vest</dd></div>
-        <div><dt data-t="fFloors">Etaje</dt><dd data-t="fFloorsV">de la 4 la 20</dd></div>
-      </dl>
+      <p class="hero-load" role="status"></p>
+      <div class="say"><h2 data-t="s1h">La apus</h2><p data-t="s1">Piața Universității și orașul din jur, ridicate în 3D după harta reală.</p></div>
+      <div class="say"><h2 data-t="s2h">Noaptea</h2><p data-t="s2">Alegi ora, iar lumina se schimbă în tot orașul și în fiecare cameră.</p></div>
+      <div class="say sum"><h2><span data-num="88,45">88,45</span> m²</h2><p data-t="s3">Două dormitoare, două băi și o terasă de aproape șapte metri, spre piață.</p><p class="small" data-t="s3b">72,31 m² utili și 16,14 m² de balcoane</p></div>
+      <p class="ray" aria-hidden="true"><span data-t="lineText">Etajul 18</span><i></i><small><span>59 m</span> <span class="long" data-t="lineOver">deasupra străzii</span></small></p>
     </div>
   </section>
 
   <section class="rooms" id="camere">
-    <div class="head"><h2 data-t="roomsHead">Alege o cameră</h2><p data-t="roomsText">Apasă pe o imagine și intri în camera ei, în turul 3D.</p></div>
+    <div class="head"><h2 data-t="roomsHead">Alege o cameră</h2><p data-t="roomsText">Apasă pe ea și ești înăuntru.</p></div>
     <ul class="doors"></ul>
   </section>
 
-  <section class="light" id="lumina">
-    <div class="head"><h2 data-t="lightHead">Alege ora vizitei</h2><p data-t="lightText">Lumina este calculată separat pentru prânz, apus și noapte, cu umbrele și lămpile ei.</p></div>
-    <div class="hour">
-      <input type="range" min="0" max="100" step="1" value="58" aria-label="Ora din zi" data-l="aLight">
-      <div class="ticks"><button type="button" data-hour="0" data-t="day">Zi</button><button type="button" data-hour="0.58" data-t="sunset">Apus</button><button type="button" data-hour="1" data-t="night">Noapte</button></div>
-      <button class="btn enter" type="button"></button>
-    </div>
-  </section>
-
-  <section class="floors" id="etaje">
-    <div class="slab"><svg class="beam" aria-hidden="true"></svg></div>
-    <div class="level">
-      <h2 data-t="floorsHead">Alege etajul</h2>
-      <div class="pick">
-        <p class="high" aria-live="polite"><b></b><span></span></p>
-        <input type="range" min="4" max="20" step="1" value="18" aria-label="Alege etajul" data-l="aFloors">
-        <p class="small" data-t="floorsText">Priveliștea se schimbă cu fiecare etaj. Înălțimile sunt măsurate în modelul 3D.</p>
-        <button class="btn" type="button" data-go="balcony1" data-t="floorsGo">Ieși pe terasă</button>
-      </div>
-    </div>
-  </section>
-
-  <section class="cut" id="planul">
-    <div class="head"><h2 data-t="planHead">Planul apartamentului</h2><p data-t="planText">Toate camerele, cu mobila la locul ei. Apasă pe una ca să intri.</p></div>
-    <div class="model"><svg aria-hidden="true"></svg><div class="pins"></div></div>
-    <ul class="areas"></ul>
-  </section>
-
+  <!-- the scene again: the tower at night -->
   <section class="last">
-    <img alt="" loading="lazy" decoding="async">
-    <div class="head"><h2 data-t="lastHead">Vezi apartamentul în 3D</h2><div class="go"><button class="btn solid" type="button" data-go="film" data-t="start">Pornește turul</button><button class="btn" type="button" data-go="living" data-t="free">Plimbă-te singur</button></div></div>
+    <div class="say on">
+      <h2 data-t="lastHead">Intră și privește în jur</h2>
+      <div class="go"><button class="btn solid" type="button" data-go="film" data-t="start">Pornește turul</button><button class="word" type="button" data-go="living" data-t="free">Plimbă-te singur</button></div>
+    </div>
   </section>
 
   <footer>
     <p class="sign"><span>Interactive 3D Tour</span><span>Raul Ciolea</span></p>
     <div class="fine">
       <p data-t="ft1">Demo-concept neoficial, făcut ca exemplu de prezentare imobiliară. Turnul este modelat după o clădire reală din Piața Universității, dar proiectul nu are legătură cu hotelul care funcționează în ea, cu marca lui sau cu proprietarul clădirii. Apartamentul este fictiv, iar nimic de aici nu este o ofertă.</p>
-      <p data-t="ft2">Imaginile interiorului au fost făcute cu instrumente AI. Turul 3D le urmează, împreună cu planul apartamentului.</p>
-      <p data-t="ft3">Date de hartă: contribuitorii OpenStreetMap, prin Overture Maps Foundation. Înălțimile și fațadele clădirilor vecine sunt aproximative.</p>
-      <p><span data-t="ft4">Realizat de Raul-Cristian Ciolea.</span> <a href="https://github.com/raulciolea/real_estate_demo3d" rel="noopener" data-t="ftCode">Codul sursă</a></p>
+      <p><span data-t="ft2">Imaginile interiorului au fost făcute cu instrumente AI, iar turul 3D le urmează. Date de hartă: contribuitorii OpenStreetMap, prin Overture Maps Foundation; clădirile vecine sunt aproximative.</span> <span data-t="ft4">Realizat de Raul-Cristian Ciolea.</span> <a href="https://github.com/raulciolea/real_estate_demo3d" rel="noopener" data-t="ftCode">Codul sursă</a></p>
     </div>
   </footer>
 </main>
-
-<dialog id="menu" aria-label="Meniu" data-l="aMenu">
-  <button class="shut" type="button" data-t="close2">Închide</button>
-  <nav aria-label="Secțiuni" data-l="aSee">
-    <a href="#apartament" data-t="nHome">Apartamentul</a><a href="#camere" data-t="nRooms">Camere</a><a href="#lumina" data-t="nLight">Lumină</a><a href="#etaje" data-t="nFloors">Etaje</a><a href="#planul" data-t="nPlan">Plan</a>
-  </nav>
-  <button class="btn solid" type="button" data-go="film" data-t="start">Pornește turul</button>
-</dialog>
 
 <!-- the tour: a black band above and below, the scene between them stays free of text -->
 <div id="ui" inert>
@@ -140,6 +93,7 @@
 
   <div class="stage">
     <figure class="u-map" aria-label="Planul apartamentului" data-l="aMap"></figure>
+    <ol class="u-key"></ol>
     <div class="u-tags"></div>
     <div class="u-call" aria-hidden="true"><i></i><p><b></b><span></span></p></div>
     <p class="u-hello" role="status"></p>
@@ -186,6 +140,6 @@
   </dl>
   <button class="btn solid x" type="button" data-t="close" autofocus>Am înțeles</button>
 </dialog>
-<script src="app.js" defer></script>
+<script src="app.js?v=0f32c16e" defer></script>
 </body>
 </html>

@@ -1,9 +1,10 @@
-// Visits the site in real time, the way a person does: opens the page, clicks into the apartment, goes back, enters twice in a row from further down,
-// leaves while the city is still lighting up, waits for the night in the living room and enters again at night.
+// Visits the site in real time, the way a person does: opens the page, clicks into the apartment, goes back, enters twice in a row from the end of the page, out of the middle
+// of its film and through a photo, leaves while the city is still lighting up, waits for the night in the living room and enters again at night.
 // The other tests move the clock themselves and draw finished pictures; this one also sees what is drawn while the page loads and during the flight.
-//   node tests/visit.mjs [screen ...]      SHOTS=folder also saves pictures; takes about 5 minutes a screen without a graphics card
+//   node tests/visit.mjs [screen ...]      SHOTS=folder also saves pictures      PART=room,twice,page,early,night,hurry only some of the visits
+// Without a graphics card a visit takes about a minute; the parts do not depend on each other and can run side by side
 import fs from 'node:fs'; import { SCREENS, launch, open, report, serve } from './lib.mjs';
-const only = process.argv.slice(2), names = only.length ? only : ['laptop', 'phone'], shots = process.env.SHOTS, site = await serve(), browser = await launch();
+const only = process.argv.slice(2), names = only.length ? only : ['laptop', 'phone'], shots = process.env.SHOTS, part = (process.env.PART || 'room,twice,page,early,night,hurry').split(','), site = await serve(), browser = await launch();
 
 // helpers that live in the page
 const helpers = () => {
@@ -18,22 +19,35 @@ const helpers = () => {
 async function screen(id) {
   const touch = SCREENS[id][3], bad = [], { page, ctx, log } = await open(browser, id, site.url + `index.html?test=live&q=${touch ? 'lo' : 'hi'}`), run = (f, a) => page.evaluate(f, a);
   const shot = async (n) => { if (!shots) return; fs.mkdirSync(`${shots}/${id}`, { recursive: true }); await page.screenshot({ path: `${shots}/${id}/visit-${n}.png` }); }, until = (what, f, timeout = 300000) => page.waitForFunction(f, null, { polling: 250, timeout }).catch(() => bad.push(`waited too long for ${what}`));
-  await run(helpers); await until('the first picture', () => document.body.classList.contains('drawn')); await page.waitForTimeout(400); await shot('loading'); await until('the apartment', () => tur.ready); await page.waitForTimeout(400); await shot('page');
+  if (part.includes('hurry')) { // someone scrolls and presses before the apartment has arrived: the tour waits for it and then begins as always
+    const one = await open(browser, id, site.url + `index.html?test=live&q=${touch ? 'lo' : 'hi'}`), p = one.page; await p.waitForFunction(() => document.body.classList.contains('lit')); await p.evaluate(() => scrollTo({ top: document.querySelector('.story').offsetHeight * 0.3, behavior: 'instant' })); await p.locator('.bar .btn').click(); const early = await p.evaluate(() => [tur.ready, tur.view]); if (early.join() !== 'false,tour') bad.push(`pressed while loading: ${early}`);
+    await p.waitForFunction(() => tur.T.S.mode === 'film' && tur.T.film?.t > 1.5, null, { polling: 250 }).catch(() => bad.push('pressed while loading: the tour never starts')); const s = await p.evaluate(() => ({ n: tur.T.S.n, city: tur.E.n, dim: tur.T.story.dim, words: document.querySelector('.u-hint').textContent })); if (s.n !== 0.58 || s.city !== 0.58 || s.dim) bad.push(`pressed while loading: ${JSON.stringify(s)}`); log.push(...one.log); await one.ctx.close();
+  }
+  await run(helpers); await until('the first picture', () => document.body.classList.contains('lit')); await page.waitForTimeout(400); await shot('loading'); await until('the apartment', () => tur.ready); await page.waitForTimeout(400); await shot('page');
   const a = await run(() => ({ ...count })); if (!a.opening) bad.push('no opening picture while the page loads'); if (a.strange) bad.push(`${a.strange} of ${a.opening} opening pictures show more than the tower`);
 
   const arrived = () => until('the living room', () => tur.view === 'tour' && tur.T.S.mode === 'walk' && !tur.T.S.busy && !tur.E.busy()), seen = [];
   const check = async (what) => { await arrived(); await page.waitForTimeout(300); await shot(what); const s = await run(() => window.stale()); seen.push(s + '%'); if (s > 1) bad.push(`${what}: ${s}% of the picture changes when the reflections and the view are taken again`); };
-  const back = async (what) => { await page.goBack(); await until('the page ' + what, () => tur.view === 'site' && tur.T.S.mode === 'site' && !tur.T.S.busy && !tur.T.anims.size); await run(() => scrollTo(0, 0)); await page.waitForTimeout(300); await shot('page ' + what); const q = await run(() => ({ ...count, black: tur.E.studioK === 0 && tur.E.city.alone, light: tur.T.S.n })); if (!q.black || q.strange) bad.push(`${what} the page does not show the tower alone on black`); if (q.light !== 0.58) bad.push(`${what} the light is ${q.light}, not sunset`); };
+  const home = (what) => until('the page ' + what, () => tur.view === 'site' && tur.T.S.mode === 'site' && !tur.T.S.busy && !tur.T.anims.size);
+  // the page stands where it was left, and so does its scene; then up to the top, where the tower stands alone on black
+  const back = async (what) => { const y = await run(() => scrollY); await page.goBack(); await home(what); const p = await run(() => ({ y: scrollY, at: tur.T.story.at, to: tur.T.story.goal() })); if (Math.abs(p.y - y) > 1 || Math.abs(p.at - p.to) > 0.01) bad.push(`${what} the page has moved: ${y} px, ${JSON.stringify(p)}`); await shot('back ' + what); await run(() => scrollTo({ top: 0, behavior: 'instant' })); await until('the tower on black ' + what, () => !tur.T.story.away && !tur.T.anims.size && tur.E.studioK === 0); await page.waitForTimeout(300); await shot('page ' + what); const q = await run(() => ({ ...count, black: tur.E.studioK === 0 && tur.E.city.alone, light: tur.T.S.n })); if (!q.black || q.strange) bad.push(`${what} the page does not show the tower alone on black`); if (q.light !== 0.58) bad.push(`${what} the light is ${q.light}, not sunset`); };
 
   // into the living room and back
-  await page.locator('.hero [data-go="living"]').click(); await check('living'); await back('after the living room');
+  if (part.includes('room')) { await page.locator('.hero [data-go="living"]').click(); await check('living'); await back('after the living room'); }
   // twice in a row from further down the page, the second time while the first visit is still closing
-  await page.locator('.hour .enter').click(); await arrived(); await page.goBack(); await until('the page between two visits', () => tur.view === 'site'); await page.locator('.hour .enter').click(); await arrived(); if ((await run(() => tur.T.S.room)) !== 'living') bad.push('the second visit does not reach the living room'); await back('after two visits');
+  if (part.includes('twice')) { await page.locator('.last [data-go="living"]').click(); await arrived(); await page.goBack(); await until('the page between two visits', () => tur.view === 'site'); await page.locator('.last [data-go="living"]').click(); await arrived(); if ((await run(() => tur.T.S.room)) !== 'living') bad.push('the second visit does not reach the living room'); await back('after two visits'); }
+  // out of the night on the page with the button of the header, and through one of the photos
+  if (part.includes('page')) {
+    await run(() => { const s = document.querySelector('.story'), f = document.querySelector('.frame'); scrollTo({ top: ((s.offsetHeight - f.offsetHeight) * 2) / 3, behavior: 'instant' }); }); await until('the night on the page', () => Math.abs(tur.T.story.at - 2) < 0.02 && !tur.T.anims.size && tur.E.n === 1); await page.waitForTimeout(500); await shot('page at night'); await page.locator('.bar .btn').click(); await until('the film', () => tur.view === 'tour' && tur.T.S.mode === 'film' && tur.T.film?.t > 1); { const n = await run(() => [tur.T.S.n, tur.E.n]); if (n.join() !== '0.58,0.58') bad.push(`the film out of the night starts at hour ${n}`); } await back('after the film');
+    await page.locator('.doors [data-go="kitchen"]').click(); await arrived(); { const r = await run(() => tur.T.S.room); if (r !== 'kitchen') bad.push(`the photo of the kitchen leads to ${r}`); } await back('after the kitchen');
+  }
   // out again while the city is still lighting up
-  await page.locator('.hero [data-go="film"]').click(); await page.waitForFunction(() => tur.E.studioK > 0.3, null, { polling: 'raf' }); await back('after leaving at once');
-  // night falls while someone stands in the room; then straight from the page into the night
-  await page.locator('.hero [data-go="living"]').click(); await arrived(); await run(() => tur.T.lightTo(1)); await until('the night', () => tur.T.S.n === 1 && !tur.T.anims.size); await check('night'); await back('after the night');
-  await run(() => { const e = document.querySelector('.hour input'); e.value = e.max; e.dispatchEvent(new Event('input', { bubbles: true })); }); await page.locator('.hour .enter').click(); await arrived(); const n = await run(() => tur.T.S.n); if (n < 0.95) bad.push(`entering at night gives hour ${n}`); await check('entered at night');
+  if (part.includes('early')) { await page.locator('.hero [data-go="film"]').click(); await page.waitForFunction(() => tur.E.studioK > 0.3, null, { polling: 'raf' }); await back('after leaving at once'); }
+  // night falls while someone stands in the room; then straight from the page into the night, as a link can ask for
+  if (part.includes('night')) {
+    await page.locator('.hero [data-go="living"]').click(); await arrived(); await run(() => tur.T.lightTo(1)); await until('the night', () => tur.T.S.n === 1 && !tur.T.anims.size); await check('night'); await back('after the night');
+    await run(() => { tur.open('living', { n: 1 }); }); await arrived(); const n = await run(() => tur.T.S.n); if (n < 0.95) bad.push(`entering at night gives hour ${n}`); await check('entered at night');
+  }
   const late = await run(() => count.late); if (late) bad.push(`flights stop ${late} times for pictures of the city and the rooms`);
   report(`${id.padEnd(7)} ${SCREENS[id].slice(0, 2).join('x').padEnd(10)} ${a.opening} pictures while loading, stale parts of the picture: ${seen.join(', ')}`, [...new Set([...bad, ...log])]); await ctx.close();
 }

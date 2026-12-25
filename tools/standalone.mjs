@@ -9,7 +9,7 @@ const list = (d) => fs.readdirSync(path.join(root, 'assets', d), { withFileTypes
 const files = list('').filter((f) => !/^(readme|fonts|stills)\//.test(f) && !/^(preview|touch-icon)\.|\.(md|txt)$/.test(f));
 const css = read('style.css', 'utf8').replace(/url\((assets\/fonts\/[^)]+)\)/g, (_, p) => `url(data:font/woff2;base64,${read(p, 'base64')})`);
 const swap = (s, a, b) => { if (!s.includes(a)) throw new Error('not found in index.html: ' + a); return s.replace(a, () => b); };
-let html = read('index.html', 'utf8').replace(/^<link rel="(preload|apple-touch-icon)".*\n/gm, '');
+let html = read('index.html', 'utf8').replace(/(app\.js|style\.css)\?v=\w+/g, '$1').replace(/^<link rel="(preload|apple-touch-icon)".*\n/gm, '');
 html = swap(html, '<link rel="stylesheet" href="style.css">', `<style>\n${css}</style>`);
 const boot = `(() => { const T = ${JSON.stringify(type)}, E = window.__EMBED = {}; for (const s of document.querySelectorAll('script[data-file]')) { const p = s.dataset.file, t = s.textContent, b = Uint8Array.fromBase64 ? Uint8Array.fromBase64(t) : Uint8Array.from(atob(t), (c) => c.charCodeAt(0)); E[p] = URL.createObjectURL(new Blob([b], { type: T[p.split('.').pop()] })); s.remove(); } })();`;
 const data = files.map((f) => `<script type="text/plain" data-file="${f}">${read('assets/' + f, 'base64')}</script>`).join('\n');

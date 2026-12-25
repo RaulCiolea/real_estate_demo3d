@@ -2,7 +2,7 @@
   "name": "real-estate-demo3d",
   "private": true,
   "scripts": {
-    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2022 --outfile=app.js --loader:.json=json",
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2022 --outfile=app.js --loader:.json=json && node tools/stamp.mjs",
     "dev": "esbuild src/main.js --bundle --format=iife --outfile=app.js --loader:.json=json --servedir=. --watch"
   },
   "devDependencies": {

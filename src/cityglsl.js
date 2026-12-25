@@ -155,7 +155,7 @@ export const TRE = {
 };
 export const SKYM = {
   vs: 'varying vec3 vP; void main(){ vP=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }',
-  fs: COMMON + /* glsl */`varying vec3 vP; uniform float disc; void main(){ vec3 d=normalize(vP); vec3 c=dome(vec3(d.x,max(d.y,.002),d.z),0.); if(night>.25&&d.y>.04){ vec3 q=d*230.,id=floor(q); float h=fract(sin(dot(id,vec3(12.98,78.23,37.72)))*43758.5); c+=step(.9982,h)*smoothstep(.5,.1,length(fract(q)-.5))*vec3(.8,.9,1.)*.10*(night-.25)*smoothstep(.05,.4,d.y); } if(d.y<0.){ vec3 g=amb(vec3(0.,1.,0.))*.20+sunCol*max(sunDir.y,0.)*.17+LAMP*lampI*.012; c=mix(c,mix(g,c,.75),smoothstep(0.,-.10,d.y)); } gl_FragColor=vec4(c*gain*fade,disc); }`
+  fs: COMMON + /* glsl */`varying vec3 vP; uniform float disc; void main(){ vec3 d=normalize(vP); vec3 c=dome(vec3(d.x,max(d.y,.002),d.z),0.); if(night>.25&&d.y>.04){ vec3 q=d*230.,id=floor(q); float h=fract(sin(dot(id,vec3(12.98,78.23,37.72)))*43758.5); c+=step(.9982,h)*smoothstep(.5,.1,length(fract(q)-.5))*vec3(.8,.9,1.)*.10*(night-.25)*smoothstep(.05,.4,d.y); } if(d.y<0.){ vec3 g=amb(vec3(0.,1.,0.))*.20+sunCol*max(sunDir.y,0.)*.17+LAMP*lampI*.012; c=mix(c,mix(g,c,.75),smoothstep(0.,-.10,d.y)); } float up=max(fade*fade,clamp(fade*5.-max(d.y,0.)*6.,0.,1.)); gl_FragColor=vec4(c*gain*up,disc); }` // the sky lights up from the horizon
 };
 export const DEP = { vs: `void main(){ vec4 p=vec4(position,1.);
 #ifdef USE_INSTANCING

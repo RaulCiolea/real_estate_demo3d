@@ -17,11 +17,14 @@ export class Ui {
   build() {
     const r = (q, c, id) => `<rect class="${c}"${id ? ` data-go="${id}"` : ''} x="${q[0]}" y="${q[1]}" width="${(q[2] - q[0]).toFixed(3)}" height="${(q[3] - q[1]).toFixed(3)}"/>`;
     $('.u-map').innerHTML = `<svg viewBox="-7.05 -6.1 13.3 12.15">${L.rooms.map(([id, R]) => R.map((q) => r(q, 'r', id)).join('')).join('')}${L.walls.map((q) => r(q, 'w')).join('')}<g><path class="cone" d="M0 0L-1.5-2.6A3 3 0 0 1 1.5-2.6z"/><circle class="me" r=".27"/></g></svg>`; this.me = $('.u-map g');
+    // the list beside the 3D plan: the plan itself carries only the numbers
+    $('.u-key').innerHTML = ROOMS.map((q, i) => `<li><button type="button" data-go="${q.id}"><i>${i + 1}</i><span></span><small></small></button></li>`).join(''); this.T.inset = () => { const e = $('.u-key'), side = e.offsetWidth < this.T.w * 0.7; return { l: side ? e.offsetLeft + e.offsetWidth : 0, b: side ? 0 : e.offsetHeight, m: side ? 24 : 14 }; };
     $('.stops').innerHTML = LINE.map((id) => { const m = MARKS.find((q) => q.id === id); return `<button type="button" data-time="${m.t}"></button>`; }).join('');
     $('.u-shots').innerHTML = SHOW.map((n) => `<button type="button" data-shot="${n}"></button>`).join('');
   }
   words() {
     $$('.stops button').forEach((b, i) => { b.textContent = t(LINE[i] === 'bedroom1' ? 'bedShort' : LINE[i]); }); $$('.u-shots button').forEach((b) => { b.textContent = b.dataset.shot === 'living_2' ? t('both') : t(b.dataset.shot.split('_')[0]); });
+    $$('.u-key button').forEach((b) => { const q = byId[b.dataset.go]; $('span', b).textContent = t(q.id); $('small', b).textContent = q.id === 'kitchen' ? t('withLiving') : num(q.area) + ' m²'; });
     $('.u-cmp .l').textContent = t('ref'); $('.u-cmp .r').textContent = t('live'); for (const [id, b] of this.tag) b.textContent = this.name(id); $('.dir span').textContent = t(this.T.flip > 0 ? 'lookA' : 'lookB'); this.key = ''; this.title(); this.floor(); this.sheet(null);
     if (!document.fullscreenEnabled) $('[data-do="full"]', this.el).hidden = true;
   }
@@ -30,12 +33,12 @@ export class Ui {
   // ---------- what the tour tells us
   listen() {
     const T = this.T, el = this.el;
-    T.on('mode', (m) => { el.dataset.mode = m; if (this.hk && this.hk !== m) this.hint(null); $('.u-end').hidden = true; $('.u-cmp').hidden = m !== 'compare'; for (const b of $$('.d-modes [data-go]')) b.setAttribute('aria-pressed', { walk: 'apartment', compare: 'apartment' }[m] === b.dataset.go || m === b.dataset.go); $('.d-tabs [data-do="plan"]').setAttribute('aria-pressed', m === 'plan'); if (m === 'site' || m === 'compare') this.sheet(null); this.here(); if (m !== 'film') { this.hello(''); el.dataset.film = T.film ? 'held' : ''; } this.title(); if (m === 'tower' || m === 'city' || m === 'plan') this.hint(m); });
+    T.on('mode', (m) => { el.dataset.mode = m; if (this.hk && this.hk !== m) this.hint(null); $('.u-end').hidden = true; $('.u-cmp').hidden = m !== 'compare'; for (const b of $$('.d-modes [data-go]')) b.setAttribute('aria-pressed', { walk: 'apartment', compare: 'apartment' }[m] === b.dataset.go || m === b.dataset.go); $('.d-tabs [data-do="plan"]').setAttribute('aria-pressed', m === 'plan'); if (m === 'site' || m === 'compare') this.sheet(null); this.here(); if (m !== 'film') { this.hello(''); el.dataset.film = T.film ? 'held' : ''; } this.title(); if (m === 'tower' || m === 'city') this.hint(m); /* nothing lies over the plan: what to do there stands beside its title */ });
     T.on('state', () => { el.classList.toggle('busy', !!T.S.busy); this.title(); if (T.S.mode === 'compare') this.compare(); });
     T.on('room', () => { this.title(); this.here(); for (const e of $$('.u-map .r')) e.classList.toggle('on', e.dataset.go === T.S.room); });
     T.on('arrive', () => { if (T.S.mode === 'walk') this.hint('walk'); });
     const hour = (n) => $$('[data-n]', el).forEach((b) => b.setAttribute('aria-pressed', Math.abs(+b.dataset.n - n) < 0.02)); T.on('light', hour); hour(T.S.n);
-    T.on('floor', () => this.floor()); T.on('hover', () => this.title());
+    T.on('floor', () => this.floor()); T.on('hover', () => this.title()); T.on('aim', (id) => this.aim(id));
     T.on('film', (F) => { const s = !F ? (T.film ? 'held' : '') : F.held ? 'held' : 'play'; el.dataset.film = s; $('[data-do="play"]', el).setAttribute('aria-label', t(s === 'play' ? 'pause' : T.film ? 'resume' : 'play')); if (F && !F.held && this.coarse === false) this.hint('film', 7000); });
     T.on('filmtime', (F) => { if (!this.scrub) $('.d-time input').value = F.t; $('.d-time').style.setProperty('--k', (F.t / END).toFixed(4)); });
     T.on('mark', (m) => { this.title(); $$('.stops button').forEach((b, i) => b.classList.toggle('on', LINE[i] === m.id)); $$('.u-map .r').forEach((e) => e.classList.toggle('on', e.dataset.go === T.S.room)); });
@@ -49,7 +52,7 @@ export class Ui {
     const key = h + '|' + p; if (key === this.key) return; const e = $('.u-title'), put = () => { $('h2', e).textContent = h; $('p', e).textContent = p; e.classList.remove('swap'); }; const first = !this.key || (m === 'tower' && S.hover); this.key = key; clearTimeout(this.tt); if (first) put(); else { e.classList.add('swap'); this.tt = setTimeout(put, 170); }
   }
   hello(s) { const e = $('.u-hello'); if (s) e.textContent = s; e.classList.toggle('on', !!s); }
-  hint(k, ms = 6000) { const e = $('.u-hint'); if (k && this.told.has(k)) return; clearTimeout(this.ht); this.hk = k; if (!k) return e.classList.remove('on'); this.told.add(k); const K = 'hint' + k[0].toUpperCase() + k.slice(1); this.ht = setTimeout(() => { e.textContent = t(this.coarse && k !== 'film' && k !== 'plan' ? K + 'Touch' : K); e.classList.add('on'); this.ht = setTimeout(() => e.classList.remove('on'), ms); }, 700); }
+  hint(k, ms = 6000) { const e = $('.u-hint'); if (k && this.told.has(k)) return; clearTimeout(this.ht); this.hk = k; if (!k) return e.classList.remove('on'); this.told.add(k); const K = 'hint' + k[0].toUpperCase() + k.slice(1); this.ht = setTimeout(() => { e.replaceChildren(...t(this.coarse && k !== 'film' ? K + 'Touch' : K).match(/[^.]+\.?/g).flatMap((s) => { const q = document.createElement('span'); q.textContent = s.trim(); return [q, ' ']; })); /* one line for each sentence where the screen is narrow */ e.classList.add('on'); this.ht = setTimeout(() => e.classList.remove('on'), ms); }, 700); }
   wait(p) { const e = $('.u-hello'); if (p === null) return this.hello(''); e.classList.add('on'); e.textContent = t('load', Math.round(p * 100)); }
 
   // names in the picture follow the camera
@@ -57,14 +60,17 @@ export class Ui {
     const T = this.T, box = $('.u-tags'), W = T.w, H = T.h, tour = T.S.mode !== 'site', list = tour ? T.tags() : [], on = new Set(), put = [], walk = T.S.mode === 'walk'; let call = null; if (walk) for (const e of [$('.u-map'), $('.u-stick')]) if (e.offsetWidth) put.push([e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight]); const film = T.S.mode === 'film';
     for (const q of list.sort((a, b) => a.d - b.d)) {
       if (q.id === 'floor') { call = q; continue; } if (!film && (q.y > H - 20 || q.y < 20)) continue; let b = this.tag.get(q.id); if (!b) { b = document.createElement('button'); b.type = 'button'; b.dataset.tag = q.id; b.textContent = this.name(q.id); box.append(b); this.tag.set(q.id, b); }
-      const s = this.name(q.id), plan = T.S.mode === 'plan'; if (b.textContent !== s) b.textContent = s; b.classList.toggle('big', film); b.classList.toggle('mid', plan); const w = b.offsetWidth || 120;
-      if (plan) { const h = b.offsetHeight || 32, x = Math.min(W - w - 4, Math.max(4, q.x - w / 2)), y0 = q.y - h / 2, k = [0, -10, 10, -20, 20, -30, 30, -40, 40].find((d) => !put.some((o) => x < o[0] + o[2] + 3 && x + w + 3 > o[0] && y0 + d < o[1] + o[3] + 3 && y0 + d + h + 3 > o[1])); if (k === undefined) continue; put.push([x, y0 + k, w, h]); b.style.transform = `translate(${x.toFixed(1)}px,${(y0 + k).toFixed(1)}px)`; on.add(q.id); continue; }
-      const x = Math.min(W - w - 12, Math.max(12, q.x - w / 2)), y = Math.min(H - 60, Math.max(12, q.y - 20)); if (put.some((o) => x < o[0] + o[2] + 8 && x + w + 8 > o[0] && y < o[1] + o[3] + 6 && y + 46 > o[1])) continue; put.push([x, y, w, 40]); b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; on.add(q.id);
+      const plan = T.S.mode === 'plan', s = plan ? String(ROOMS.findIndex((r) => r.id === q.id) + 1) : this.name(q.id); if (b.textContent !== s) { b.textContent = s; if (plan) b.setAttribute('aria-label', t(q.id)); else b.removeAttribute('aria-label'); } b.classList.toggle('big', film); b.classList.toggle('num', plan); const w = b.offsetWidth || 120;
+      if (plan) { b.style.transform = `translate(${(q.x - w / 2).toFixed(1)}px,${(q.y - w / 2).toFixed(1)}px)`; on.add(q.id); continue; }
+      const x = Math.min(W - w - 12, Math.max(12, q.x - w / 2)), y = Math.min(H - 54, Math.max(14, q.y - 17)); if (put.some((o) => x < o[0] + o[2] + 8 && x + w + 8 > o[0] && y < o[1] + o[3] + 12 && y + 46 > o[1])) continue; put.push([x, y, w, 34]); /* as high as they look; a finger may miss them by a little */ b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; on.add(q.id);
     }
     for (const [id, b] of this.tag) { const v = on.has(id); if (b.classList.contains('on') !== v) { b.classList.toggle('on', v); b.tabIndex = v ? 0 : -1; } }
     const c = $('.u-call'); c.classList.toggle('on', !!call); if (call) { c.style.setProperty('--x', call.x.toFixed(1) + 'px'); c.style.setProperty('--b', (H - 16 - call.y).toFixed(1) + 'px'); c.style.transform = `translateY(${call.y.toFixed(1)}px)`; }
     if (T.S.mode === 'walk') { const a = T.W; this.me.setAttribute('transform', `translate(${a.x.toFixed(2)} ${a.z.toFixed(2)}) rotate(${((-a.yaw * 180) / Math.PI).toFixed(1)})`); }
   }
+
+  // the room under the pointer, on the plan or in its list, lights up in both
+  aim(id) { if (id === this.aimed) return; this.aimed = id; for (const b of $$('.u-key [data-go], .u-tags [data-tag]')) b.classList.toggle('aim', !!id && (b.dataset.go || b.dataset.tag) === id); }
 
   // ---------- reference image over the scene
   compare() {
@@ -100,6 +106,7 @@ export class Ui {
   input() {
     const T = this.T, el = this.el;
     el.addEventListener('click', (e) => { const b = e.target.closest('[data-go],[data-do],[data-n],[data-sheet],[data-floor],[data-shot],[data-tag],[data-time]'); if (!b) return; const d = b.dataset; if (d.tag && e.isTrusted && performance.now() - (T.lifted ?? -1e4) < 400) return; /* the tour has dealt with it */ if (e.detail && !b.closest('.sheet')) b.blur(); /* pressed with the mouse: the keys go back to the tour */ if (d.go) this.go(d.go); else if (d.do) this.do(d.do); else if (d.n) { T.lightTo(+d.n); if (this.open === 'light') $$('.sheet [data-n]').forEach((q) => q.setAttribute('aria-pressed', q === b)); } else if (d.sheet) this.sheet(d.sheet); else if (d.floor) { T.setFloor(+d.floor); $('.sheet p').textContent = t('floorOf', T.S.floor, metres(T.S.floor)); } else if (d.shot) T.startCompare(d.shot); else if (d.tag) { if (T.S.mode === 'film') T.skip(); else this.go(d.tag); } else if (d.time) T.seek(+d.time + 0.4); });
+    for (const e of [$('.u-key'), $('.u-tags')]) for (const k of ['pointerover', 'focusin', 'pointerleave', 'focusout']) e.addEventListener(k, (v) => { if (T.S.mode === 'plan') this.aim(/over|in$/.test(k) ? v.target.closest('[data-go], [data-tag]')?.dataset.go || v.target.closest('[data-tag]')?.dataset.tag || null : null); });
     const tags = $('.u-tags'); tags.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-tag]'); if (b && !e.button) { e.preventDefault(); T.down(e, b); } }); tags.addEventListener('wheel', (e) => { e.preventDefault(); T.cv.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });
     const time = $('.d-time input'); time.addEventListener('input', () => { this.scrub = true; T.seek(+time.value); }); time.addEventListener('change', () => { this.scrub = false; });
     $('.u-cmp input').addEventListener('input', (e) => this.wipe(e.target.value));

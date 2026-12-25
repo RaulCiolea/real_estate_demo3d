@@ -11,9 +11,15 @@ A presentation website built around a 3D tour that runs in the browser: a hotel 
 
 ## What changed in this version
 
+**The page is a film.** Scrolling winds it: the tower alone on black, the city around it at sunset, the night with the light line of the eighteenth floor, the apartment without its ceiling, then the photos of the rooms and the tower at night once more. It is the live 3D scene and not a video, so nothing extra is downloaded for it. Every place has one title and one sentence.
+
+**A plan that can be read.** The 3D plan carries only small numbers. The names and areas stand beside it, or below it on a phone. A number and its line light up together, and both lead into the room.
+
+**A quieter tour.** Smaller names in the picture, a lighter thumb control, nothing over the plan.
+
 **Speed.** The tour no longer stops to prepare things while you move. The causes, the repairs and the numbers are under [Speed](#speed).
 
-**Photos on the page.** The presentation page shows photos and no pictures of the 3D scene. The list, also of what is missing, is under [Pictures on the page](#pictures-on-the-page).
+**Photos on the page.** The pictures on the presentation page are photos, not renderings. The list, also of what is missing, is under [Pictures on the page](#pictures-on-the-page).
 
 **Three corrections in the rooms.** The thermostat in the hall shows 23°. The light switches are 1.06 m above the floor like the door handles, 8 to 14 cm clear of the frames, on the side where the door opens. In the shower bathroom the marble tiles go on over the corner of the shower and up to the ceiling, without an empty strip.
 
@@ -34,7 +40,7 @@ A presentation website built around a 3D tour that runs in the browser: a hotel 
 | Terrace | stone slabs of 90 by 60 cm; low table with a cord base; lounge chair with cushions and a throw; an upright palm in a planter; concrete ceiling up to the edge of the slab, round spots |
 | Surfaces | oak floor with visible grain, knots and darker joints; walnut, stone and wool drawn again, all compared with the photos in brightness, colour and contrast |
 
-The page: a black page with one accent colour, one display face drawn for this site, a new order of sections and one interface for laptop, tablet and phone, upright or on its side. The tour has a room list, floors, light, plan, comparison with the photos and a guided film. When you stand still, the picture sharpens to the quality of a still.
+The page: a black page with one accent colour, one display face drawn for this site, and one interface for laptop, tablet and phone, upright or on its side. The tour has a room list, floors, light, plan, comparison with the photos and a guided film. When you stand still, the picture sharpens to the quality of a still.
 
 ## How it was checked
 
@@ -52,10 +58,10 @@ SEED=1 node tests/random.mjs
 
 | Test | What it measures |
 |---|---|
-| `tests/page.mjs`, seven screens from 360 to 1920 px, Romanian and English | no sideways scrolling; no text over text, cut off or smaller than 14 px; contrast at least 4.5; touch targets at least 44 px, except the room names on the small plan (37 px); no control over another; pictures loaded, sharp enough and described, and all of them from `assets/photos`; one h1; no console errors |
-| `tests/tour.mjs`, the same seven screens | the light starts in the golden hour on floor 18; the way into the apartment and between all nine places never crosses a wall or jumps; the tower stays whole while the city lights up around it; the tour can be closed at any moment and leads back to the tower on black; the name of the room follows the visitor; light, floors, plan, comparison, lists, help, keys and the whole film; nothing in the interface overlaps or leaves the screen; no console errors |
-| `tests/visit.mjs`, laptop and phone, in real time | only the tower is seen while the page loads; no flight stops to prepare reflections; reflections and the view through the windows belong to the hour, also at night; going back, entering twice in a row and leaving at once all end where they should |
-| `tests/random.mjs`, laptop and phone | hundreds of random presses, taps, drags, walks, hours, floors, openings and closings; after every pause the visitor stands in a room and not in a wall, under the right name, with a picture, and nothing hangs |
+| `tests/page.mjs`, seven screens from 360 to 1920 px, Romanian and English | the page in steps of a third of a screen: no sideways scrolling; one text at a time, not over another, not cut off, not smaller than 14 px; contrast at least 4.5, measured on the live picture behind the words (large titles 3); a press on a control lands on it, with at least 40 px for a finger; pictures loaded, sharp enough and all of them from `assets/photos`; one h1; no console errors |
+| `tests/tour.mjs`, the same seven screens | the light starts in the golden hour on floor 18; the way into the apartment and between all nine places never crosses a wall or jumps; the tower stays whole while the city lights up around it; the tour can be closed at any moment and leads back to the tower on black; the name of the room follows the visitor; light, floors, plan, comparison, lists, help, keys and the whole film; the plan carries nine numbers and nothing else, and lies free beside its list; nothing in the interface overlaps or leaves the screen; no console errors |
+| `tests/visit.mjs`, laptop and phone, in real time | only the tower is seen while the page loads; no flight stops to prepare reflections; reflections and the view through the windows belong to the hour, also at night; going in from the top, the middle and the end of the page, through a photo, twice in a row and before everything is loaded; after leaving, the page and its scene stand where they were |
+| `tests/random.mjs`, laptop and phone | hundreds of random presses, taps, drags, walks, hours, floors, openings and closings from any place of the page; after every pause the visitor stands in a room and not in a wall, under the right name, with a picture, and nothing hangs |
 | `tests/photos.mjs` | the nine reference photos beside the live scene, from the same camera and in the same light: colour of 30 surfaces (walls, oak, walnut, marble, terrazzo, stone, fabric). On average they are 8 of 255 away from the photo, at most 22. At the same places the previous version was 17 and 90 away |
 
 Pictures from the last run: [laptop](docs/laptop.jpg), [phone](docs/phone.jpg), [rooms against photos](docs/photo-check.jpg).
@@ -105,21 +111,15 @@ The tour stuttered. A profile of one fixed route (flight from the tower, every r
 
 ## Pictures on the page
 
-The presentation page shows only photos from `assets/photos`, no pictures of the 3D scene:
+All pictures on the presentation page are photos from `assets/photos`. The 3D scene appears only as itself, running:
 
-| Place | Before | Now |
-|---|---|---|
-| Opening | the live 3D tower | the same: it is the running scene and not a picture. A browser without 3D shows the photo `living_1` |
-| The apartment | render of the living room | `living_2` |
-| Rooms | nine renders | `living_1`, `kitchen_1`, `bedroom1_1`, `bathroom1_1`, `balcony1_1`, `bedroom2_1`, `hall_1`, `bathroom2_1`; the balcony of the bedroom has no photo, so its entry is a line of text |
-| Another hour | three renders | no picture, only the choice of the hour |
-| Floors | render of the tower, 17 rendered views | line drawing of the tower |
-| Plan | render from above | drawing from the measures of the model |
-| Comparison | four renders beside photos | taken off the page; it is still in the tour |
-| End of the page | render at night | `balcony1_1` |
-| Shared picture | render | cut of `living_1` |
+| Place | What stands there |
+|---|---|
+| Opening, sunset, night, apartment from above, end of the page | the live 3D scene. A browser without 3D shows the photo `living_1` |
+| Rooms | `living_1`, `kitchen_1`, `bedroom1_1`, `bathroom1_1`, `bedroom2_1`, `bathroom2_1`, `hall_1`, `balcony1_1`; the balcony of the bedroom has no photo, so it is left to the tour |
+| Shared picture | cut of `living_1` |
 
-**Photos that are missing:** the building from outside; the view from each of the floors 4 to 20; the balcony of the bedroom; one room at midday, in the golden hour and at night.
+**Photos that are missing:** the building from outside and the balcony of the bedroom.
 
 The ten files in `assets/photos` were made with AI tools, as the footer of the page says. To show camera photographs of a real flat, put them there under the same names (WebP, 1400 x 1050).
 
@@ -178,9 +178,8 @@ Uploading in the browser works too. GitHub takes 100 files at a time there and k
 
 ```
 npm install
-npm run build                  # src/ -> app.js
+npm run build                  # src/ -> app.js, and a new version mark for the files in index.html
 npm run dev                    # the same, with a local server that rebuilds on every change
-node tools/stills.mjs tower    # outlines of the floors for the drawing on the page (needs Playwright)
 node tools/standalone.mjs      # the whole site as one HTML file that opens with a double click
 ```
 
@@ -190,6 +189,7 @@ node tools/standalone.mjs      # the whole site as one HTML file that opens with
 | `src/i18n.js` | every text, Romanian and English |
 | `src/data.js` | rooms, areas, viewpoints, cameras of the reference images |
 | `src/env.js` | the light of every hour: sun, sky, lamps, exposure |
+| `src/story.js`, `site.js` | the page: what the scene shows at every place of it, the photos, the buttons |
 | `src/film.js` | the path and the captions of the guided film |
 | `src/tour.js`, `walk.js`, `ui.js` | controls and interface |
 | `src/engine.js`, `apartment.js`, `post.js`, `pano.js` | how the picture is drawn |

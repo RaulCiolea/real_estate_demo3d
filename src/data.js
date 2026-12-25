@@ -1,15 +1,15 @@
 // Rooms of the apartment: areas from the floor plan, where a visitor stands on arrival, what they look at,
-// the point that carries its name while walking (tag) and on the plan (mid), and which reference images show the room. Plan axes: x to the right, z towards the terrace, metres.
+// the point that carries its name while walking (tag) and where its number lies on the floor of the 3D plan (mid), and which reference images show the room. Plan axes: x to the right, z towards the terrace, metres.
 export const ROOMS = [
-  { id: 'living', area: '26,32', shared: true, p: [-2.45, -0.95], t: [-2.5, 1.16, 3.0], tag: [-2.45, 1.25, 0.2], mid: [-2.5, 1.1], ph: ['living_1', 'living_2'] },
-  { id: 'kitchen', area: '26,32', shared: true, p: [-3.45, 1.80], t: [-6.4, 1.22, 2.66], tall: [-6.3, 1.15, 2.74], tag: [-4.5, 1.35, 2.35], mid: [-5.45, 2.66], ph: ['kitchen_1', 'kitchen_2'] },
-  { id: 'bedroom1', area: '17,90', p: [3.45, -2.2], t: [4.3, 0.98, 1.6], tag: [2.75, 1.3, -1.95], mid: [4.15, 0.1], ph: ['bedroom1_1'] },
-  { id: 'bedroom2', area: '12,75', p: [0.02, -0.85], t: [0.88, 1.05, 3.2], tag: [0.05, 1.3, -1.1], mid: [0.75, 0.9], ph: ['bedroom2_1'] },
-  { id: 'bathroom1', area: '5,50', p: [1.08, -3.18], t: [1.42, 0.90, -5.4], tall: [1.0, 0.95, -5.6], tag: [0.94, 1.3, -3.1], mid: [1.12, -4.4], ph: ['bathroom1_1'] },
-  { id: 'bathroom2', area: '4,89', p: [-0.85, -3.4], t: [-1.75, 1.0, -5.6], tall: [-1.12, 0.95, -5.5], tag: [-1.5, 1.3, -3.1], mid: [-1.3, -4.4], ph: ['bathroom2_1'] },
-  { id: 'hall', area: '4,95', p: [-2.55, -2.30], t: [2.3, 1.12, -1.95], tag: [-1.3, 1.3, -2.1], mid: [-0.3, -2.95], ph: ['hall_1'] },
-  { id: 'balcony1', area: '12,63', p: [-3.72, 4.92], t: [1.6, 1.12, 5.3], tag: [-2.8, 1.3, 4.3], mid: [-1.1, 4.95], ph: ['balcony1_1'] },
-  { id: 'balcony2', area: '3,51', p: [3.06, 3.32], t: [4.5, 1.05, 6.4], tag: [3.5, 1.3, 2.9], mid: [3.95, 3.4], ph: [] },
+  { id: 'living', area: '26,32', shared: true, p: [-2.45, -0.95], t: [-2.5, 1.16, 3.0], tag: [-2.45, 1.25, 0.2], mid: [-1.8, -0.95], ph: ['living_1', 'living_2'] },
+  { id: 'kitchen', area: '26,32', shared: true, p: [-3.45, 1.80], t: [-6.4, 1.22, 2.66], tall: [-6.3, 1.15, 2.74], tag: [-4.5, 1.35, 2.35], mid: [-5.1, 1.85], ph: ['kitchen_1', 'kitchen_2'] },
+  { id: 'bedroom1', area: '17,90', p: [3.45, -2.2], t: [4.3, 0.98, 1.6], tag: [2.75, 1.3, -1.95], mid: [3.95, -1.7], ph: ['bedroom1_1'] },
+  { id: 'bedroom2', area: '12,75', p: [0.02, -0.85], t: [0.88, 1.05, 3.2], tag: [0.05, 1.3, -1.1], mid: [0.25, -0.35], ph: ['bedroom2_1'] },
+  { id: 'bathroom1', area: '5,50', p: [1.08, -3.18], t: [1.42, 0.90, -5.4], tall: [1.0, 0.95, -5.6], tag: [0.94, 1.3, -3.1], mid: [1.0, -5.1], ph: ['bathroom1_1'] },
+  { id: 'bathroom2', area: '4,89', p: [-0.85, -3.4], t: [-1.75, 1.0, -5.6], tall: [-1.12, 0.95, -5.5], tag: [-1.5, 1.3, -3.1], mid: [-1.2, -5.1], ph: ['bathroom2_1'] },
+  { id: 'hall', area: '4,95', p: [-2.55, -2.30], t: [2.3, 1.12, -1.95], tag: [-1.3, 1.3, -2.1], mid: [-0.3, -3.3], ph: ['hall_1'] },
+  { id: 'balcony1', area: '12,63', p: [-3.72, 4.92], t: [1.6, 1.12, 5.3], tag: [-2.8, 1.3, 4.3], mid: [-2.85, 4.85], ph: ['balcony1_1'] },
+  { id: 'balcony2', area: '3,51', p: [3.06, 3.32], t: [4.5, 1.05, 6.4], tag: [3.5, 1.3, 2.9], mid: [3.95, 3.9], ph: [] },
 ];
 export const byId = Object.fromEntries(ROOMS.map((q) => [q.id, q]));
 // rooms whose reflections matter while standing in a given one

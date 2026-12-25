@@ -81,8 +81,8 @@ async function worker(first) { // each one has its own browser, so they draw sid
   for (let j; (j = next(n));) {
     const t0 = Date.now(), [kind, ...arg] = j.run; if (j.n !== null) n = j.n;
     if (kind === 'hero') { // the first screen of the page without its links and buttons
-      const p2 = await browser.newPage({ viewport: { width: j.w, height: j.h }, deviceScaleFactor: 1 }); await p2.goto(home + '&wait'); await p2.addStyleTag({ content: '.bar nav,.bar button,.hero .go,.note,.hero-load{display:none!important} :root{--top:64px!important;--low:0px!important}' });
-      await p2.waitForFunction(() => document.body.classList.contains('drawn')); await p2.evaluate(async (N) => { const T = window.tur.T; for (let i = 0; i < 60; i++) { T.vt += 50; T.frame(T.vt); } T.settle(N); }, frames); await p2.waitForTimeout(1600); put(j, await p2.screenshot({ type: 'jpeg', quality: Math.round(j.q * 100) }), t0); await p2.close(); continue;
+      const p2 = await browser.newPage({ viewport: { width: j.w, height: j.h }, deviceScaleFactor: 1 }); await p2.goto(home + '&wait'); await p2.addStyleTag({ content: '.bar button,.hero .go,.note,.hero-load{display:none!important}' });
+      await p2.waitForFunction(() => document.body.classList.contains('done')); await p2.evaluate(async (N) => { const T = window.tur.T; for (let i = 0; i < 60; i++) { T.vt += 50; T.frame(T.vt); } T.settle(N); }, frames); await p2.waitForTimeout(1600); put(j, await p2.screenshot({ type: 'jpeg', quality: Math.round(j.q * 100) }), t0); await p2.close(); continue;
     }
     if (kind === 'photo') { const [m, x, y] = arg, [a, b, c, d] = SHOTS[m].crop; put(j, Buffer.from(await page.evaluate((v) => window.cut(...v), [m, x, y, c - a, d - b, j.w, j.h, j.q]), 'base64'), t0); continue; }
     const out2 = ['view', 'tower', 'air'].includes(kind); /* the city is not averaged over several frames, so it is drawn at twice the size instead */ await page.setViewportSize({ width: j.w * (out2 ? 2 : 1), height: j.h * (out2 ? 2 : 1) }); await page.waitForTimeout(150);

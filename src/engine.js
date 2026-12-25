@@ -110,6 +110,8 @@ export class Engine {
     this.n = n; this.env = envAt(n); this.city.sliding = !final; this.city.setEnv(this.env.city); this.viewStale = true; if (final) this.part = 0;
     if (this.ready && (final || inside)) { this.apt.setEnv(this.env); this.aptN = n; }
   }
+  // the hour of the city alone, for the pictures of the page: the rooms, their reflections and the view in them keep the hour of the tour
+  dusk(n, moving) { this.n = n; this.env = envAt(n); this.city.sliding = moving; this.city.setEnv(this.env.city); }
   // the opening scene: the tower alone on black, drawn by its own lines of light and a lamp from the side that comes up with them.
   // k: 0 black, 1 the city at the current hour; the lamp goes out first, then the sun rises
   setStudio(k) {
