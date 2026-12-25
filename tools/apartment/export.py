@@ -3,8 +3,11 @@ import time,json,re
 import bpy,numpy as np;WK=os.environ['RE_WORK'];bpy.ops.wm.open_mainfile(filepath=WK+'/apt/apt.blend')
 t=time.time();out=[];S=bpy.context.scene;vl=bpy.context.view_layer
 def uvarea(tri):a,b,c=tri[:,0],tri[:,1],tri[:,2];return np.abs((b[:,0]-a[:,0])*(c[:,1]-a[:,1])-(b[:,1]-a[:,1])*(c[:,0]-a[:,0]))/2
-for o in list(bpy.data.objects):
+ALL=list(bpy.data.objects)
+for o in ALL:S.collection.objects.unlink(o)   # unwrap one object at a time in an otherwise empty scene: many times faster
+for o in ALL:
     if o.type!='MESH':continue
+    S.collection.objects.link(o)
     me=o.data;lms=float(o.get('lms',1));m=me.materials[0].name
     if o.get('wn'):
         md=o.modifiers.new('w','WEIGHTED_NORMAL');md.weight=60;md.keep_sharp=False;ev=o.evaluated_get(bpy.context.evaluated_depsgraph_get());m2=bpy.data.meshes.new_from_object(ev);o.modifiers.clear();o.data=m2;me=m2
@@ -37,4 +40,5 @@ for o in list(bpy.data.objects):
     # blender -> plan/three coords (x,y up,z): x=X, y=Z, z=-Y
     cv=lambda a:np.stack([a[...,0],a[...,2],-a[...,1]],-1)
     out.append(dict(name=o.name,room=o['room'],grp='ceiling' if re.match(r'(sp|spl|spc|bsp|bspl|bspc|rail|b1r|b2r|vent1|vents)(\.\d+)?$',o.name) else o.get('grp','base'),mat=m,lms=lms,two=int(o.get('twoside',0)),P=cv(P)[ok],N=cv(N)[ok],U=U[ok],LM=LM[ok],VI=VI[ok]))
+    S.collection.objects.unlink(o)
 import pickle;pickle.dump(out,open(WK+'/apt/geo.pkl','wb'));print('objs',len(out),'tris',sum(len(q['P']) for q in out),time.time()-t)

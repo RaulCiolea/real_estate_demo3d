@@ -16,27 +16,27 @@ def toilet(x,z,ry):
                 r.append((w*math.copysign(abs(c)**(.92 if s>0 else .5),c),y,z0+zz/.54*l))
             return r
         loft('wc',[D(.075,.20,.115),D(.110,.30,.128),D(.140,.395,.170),D(.160,.460,.235),D(.172,.498,.305),D(.178,.512,.365),D(.180,.518,.392),D(.178,.516,.398)],'ceramic',.9,60)
-        loft('wcs',[D(.1805,.522,.4015),D(.183,.526,.4035),D(.183,.526,.4120),D(.181,.524,.4135)],'ceramic',.4,40)
-        loft('wcl',[D(.1815,.525,.4155),D(.1845,.529,.4180),D(.1845,.529,.4290),D(.179,.520,.4365),D(.150,.480,.4395)],'ceramic',.8,50)
+        loft('wcs',[D(.1800,.520,.4010),D(.1825,.524,.4022),D(.1825,.524,.4085),D(.1805,.522,.4095)],'ceramic',.4,40)
+        loft('wcl',[D(.1810,.523,.4112),D(.1840,.528,.4130),D(.1842,.528,.4225),D(.1815,.524,.4252),D(.1700,.508,.4262)],'ceramic',.8,40)
         for s in(-1,1):cyl('wch',s*.075,.404,.030,.012,.016,'chrome',14,.002,lms=.05)
         box('wcp',-.123,.905,0,.123,1.070,.0085,'plug',bev=.003,seg=2,lms=.4)
         for q,r in((-.045,.045),(.058,.030)):tube('wcb',[(q+r*math.cos(i*P2/20),.9875+r*math.sin(i*P2/20),.0090) for i in range(40)],.0011,'chrome',6,.05,closed=True);cyl('wcq',q,.9875,.0082,r-.0016,.0022,'plug',40,.0006,lms=.1,rot=rot('x',90))
-def vanity(w,d,wide,tapm,hb,rb):
-    """two-drawer wall-hung unit with an integrated ceramic basin; built on a wall at local z=0, centred on x=0"""
-    y0,ym,y1,yt=.425,.640,.848,.900;x0,x1=-w/2,w/2
+def vanity(w,d,wide,tapm,hb,rb,bx=0.):
+    """two-drawer wall-hung unit with an integrated ceramic basin; built on a wall at local z=0, centred on x=0; bx moves the bowl sideways"""
+    y0,ym,y1,yt=(.315,.562,.825,.845) if wide else (.410,.622,.834,.930);x0,x1=-w/2,w/2;yb=yt-.165
     # carcass: closed below the bowl, thin walls around it so that the full depth of the basin stays open
-    box('vc',x0+.006,y0+.004,0,x1-.006,.735,d-.030,'lacquer',bev=0,lms=.5)
-    for q in((x0+.006,0,x0+.024,d-.030),(x1-.024,0,x1-.006,d-.030),(x0+.024,0,x1-.024,.012),(x0+.024,d-.046,x1-.024,d-.030)):box('vcw',q[0],.735,q[1],q[2],y1-.004,q[3],'lacquer',bev=0,lms=.3)
+    box('vc',x0+.006,y0+.004,0,x1-.006,yb,d-.030,'lacquer',bev=0,lms=.5)
+    for q in((x0+.006,0,x0+.024,d-.030),(x1-.024,0,x1-.006,d-.030),(x0+.024,0,x1-.024,.012),(x0+.024,d-.046,x1-.024,d-.030)):box('vcw',q[0],yb,q[1],q[2],y1-.004,q[3],'lacquer',bev=0,lms=.3)
     box('vgr',x0+.010,ym-.013,d-.046,x1-.010,ym+.013,d-.0295,'lacquer',bev=0,lms=.4);box('vgr',x0+.010,y1-.016,d-.046,x1-.010,y1,d-.0295,'lacquer',bev=0,lms=.4)
     for a,b in((y0,ym-.009),(ym+.009,y1-.014)):box('vd',x0+.001,a,d-.030,x1-.001,b,d-.010,'lacquer',bev=.0022,seg=2,lms=1.)
-    bz=d*.5+.055;loop=[(p[0],p[2]) for p in rrect(0,bz,hb,rb,.050)]
+    bz=d*.5+.055;loop=[(p[0],p[2]) for p in rrect(bx,bz,hb,rb,.050)]
     slab('vt',[(p[0],p[2]) for p in rrect(0,d/2+.0015,w/2+.004,d/2,.010,0,3)],[loop],y1,yt,'ceramic',e=.0045,lms=1.1,sm=60)
-    basin('vb',0,bz,hb+.0005,rb+.0005,.050,yt-.0045,.130,'ceramic',drain=(0,bz-.020),fil=.045,draft=.016,lms=1.,dr=.023,dm=tapm if tapm=='black' else 'chrome',fall=.007)
+    basin('vb',bx,bz,hb+.0005,rb+.0005,.050,yt-.0045,.130,'ceramic',drain=(bx,bz-.020),fil=.045,draft=.016,lms=1.,dr=.023,dm=tapm if tapm=='black' else 'chrome',fall=.007)
     # overflow slot on the back wall of the bowl, pop-up waste
-    cyl('vo',0,yt-.048,bz-rb+.0075,.0125,.0030,'chrome' if tapm!='black' else 'black',22,.0008,lms=.05,rot=rot('x',90));cyl('voi',0,yt-.048,bz-rb+.0085,.0085,.0026,'rubber',18,.0002,lms=.02,rot=rot('x',90))
-    cyl('vw',0,yt-.1345-.0062,bz-.020,.0195,.0050,tapm if tapm=='black' else 'chrome',26,.0015,lms=.1)
+    cyl('vo',bx,yt-.048,bz-rb+.0075,.0125,.0030,'chrome' if tapm!='black' else 'black',22,.0008,lms=.05,rot=rot('x',90));cyl('voi',bx,yt-.048,bz-rb+.0085,.0085,.0026,'rubber',18,.0002,lms=.02,rot=rot('x',90))
+    cyl('vw',bx,yt-.1345-.0062,bz-.020,.0195,.0050,tapm if tapm=='black' else 'chrome',26,.0015,lms=.1)
     # siphon under the unit
-    tube('sf',[(0,y0+.02,.16),(0,y0-.055,.16)]+arc((0,y0-.055,.16),(0,y0-.090,.16),(0,y0-.090,.12),5)[1:]+[(0,y0-.090,.0)],.016,'chrome' if tapm!='black' else 'black',14,.1);cyl('sfr',0,y0-.090,.0,.030,.006,'chrome' if tapm!='black' else 'black',20,.001,lms=.05,rot=rot('x',90))
+    tube('sf',[(bx,y0+.02,.16),(bx,y0-.055,.16)]+arc((bx,y0-.055,.16),(bx,y0-.090,.16),(bx,y0-.090,.12),5)[1:]+[(bx,y0-.090,.0)],.016,'chrome' if tapm!='black' else 'black',14,.1);cyl('sfr',bx,y0-.090,.0,.030,.006,'chrome' if tapm!='black' else 'black',20,.001,lms=.05,rot=rot('x',90))
     return yt,bz
 def mixer(y,z,tapm,tall):
     """single-lever basin tap"""
@@ -50,10 +50,14 @@ def litmirror(w,y0,y1,frost=True):
     box('mr',-w/2,y0,.028,w/2,y1,.0335,'mirror',bev=0,lms=0);box('mrb',-w/2+.020,y0+.020,.002,w/2-.020,y1-.020,.0275,'inox',bev=0,lms=.1);e=.012
     for q in((-w/2+e,y0+e,w/2-e,y0+e+.007),(-w/2+e,y1-e-.007,w/2-e,y1-e),(-w/2+e,y0+e+.007,-w/2+e+.007,y1-e-.007),(w/2-e-.007,y0+e+.007,w/2-e,y1-e-.007)):box('mrh',q[0],q[1],.010,q[2],q[3],.026,'halo',bev=0,lms=0)
 def towels(x,y,z,w,d,n,ry=0,m='towel'):
+    """folded hand towels: thin layers with a rounded fold towards the room"""
     with group(x,y,z,ry):
+        yy=0;R=random.Random(int(w*1e4)+n)
         for i in range(n):
-            cushion('tw',.003*(i%2),.017+i*.031,.002*(i%2),w,.031,d,m,r=.0150,puff=.003,n=12,wr=.0025,seed=i+w*9,lms=.6)
-            tube('twf',[(-w/2+.006,.017+i*.031,d/2+.0005),(w/2-.006,.017+i*.031,d/2+.0005)],.0016,m,5,.03)
+            dx=R.uniform(-.004,.004);dz=R.uniform(-.003,.003);t=.0125
+            for k in(0,1):boxc('tw',dx,yy+t/2+k*(t+.0004),dz-(.004 if k else 0),w-(.004 if k else 0),t,d-(.006 if k else 0),m,r=.0058,crown=.0022,side=.001,n=14,wr=.0016,seed=i*3+k+w*9,lms=.6,pipe=0)
+            tube('twf',[(dx-w/2+.006,yy+t+.0002,dz+d/2-.0035),(dx,yy+t+.0002,dz+d/2-.0028),(dx+w/2-.006,yy+t+.0002,dz+d/2-.0035)],[.0118]*3,m,14,.2)   # the fold
+            yy+=2*t+.0016
 def soap(x,y,z,h=.17,r=.031):bottle(x,y,z,h,r)
 def holder(x,y,z,face,m='black'):
     ang={'z+':0,'x+':90,'z-':180,'x-':-90}[face]
@@ -66,28 +70,48 @@ def brush(x,z,m='black'):
 def bath1():
     ROOM[0]='bathroom1'
     # ---- freestanding tub: double skin, 42 cm deep, rolled rim, sloped back
-    cx,cz,a,b=.495,-4.60,.375,.80;R=[]
-    for y,s,t in((.0,.70,.80),(.004,.735,.830),(.020,.775,.860),(.06,.812,.884),(.14,.852,.908),(.28,.905,.940),(.42,.950,.968),(.53,.985,.992),(.565,.995,.998),(.578,.996,.999),(.585,.985,.993),(.586,.965,.983),(.580,.945,.973),(.560,.930,.965),(.46,.905,.950),(.34,.870,.920),(.23,.815,.870),(.175,.740,.800),(.152,.600,.680),(.146,.350,.420),(.144,.080,.050)):
+    cx,cz,a,b=.495,-4.58,.375,.80;R=[]
+    for y,s,t in((.0,.70,.690),(.004,.735,.722),(.020,.775,.757),(.06,.812,.792),(.14,.852,.835),(.28,.905,.896),(.42,.950,.946),(.53,.985,.985),(.565,.995,.997),(.578,.996,.999),(.585,.985,.993),(.586,.965,.983),(.580,.945,.973),(.560,.930,.965),(.46,.905,.918),(.34,.870,.866),(.23,.815,.800),(.175,.740,.725),(.152,.600,.610),(.146,.350,.380),(.144,.080,.050)):
         R.append([(x,y+(.034*abs((z-cz)/b)**2.4 if y>.4 else .010*abs((z-cz)/b)**2*(y>.14)),z) for x,_,z in ell(cx,cz,a*s,b*t,y,72,2.55)])
     loft('tub',R,'ceramic',1.2,70);lathe('tubd',cx,.1455,cz,[(0,.007),(.024,.006),(.031,.003),(.033,0)],'chrome',28,.1,40);solid(.08,-5.45,.90,-3.78)
-    with group(cx-.345,.455,cz,90):box('tubo',-.045,-.011,-.003,.045,.011,.006,'chrome',bev=.0025,seg=2,lms=.05);box('tubs',-.034,-.004,.0055,.034,.004,.0066,'rubber',bev=0,lms=.02)
+    with group(cx-.345,.455,cz,90):box('tubo',-.040,-.020,-.003,.040,.020,.0062,'chrome',bev=.0028,seg=2,lms=.05);box('tubs',-.026,-.0055,.0057,.026,.0055,.0068,'rubber',bev=0,lms=.02)
     # ---- floor-standing filler with hand shower
-    fx,fz=.27,-3.60;m='black'
-    cyl('ft',fx,0,fz,.070,.010,m,36,.002,lms=.3);box('ft1',fx-.0200,.010,fz-.0200,fx+.0200,.985,fz+.0200,m,bev=.003,seg=2,lms=.6)
-    box('ftb',fx-.0235,.800,fz-.0235,fx+.0235,.900,fz+.0235,m,bev=.003,seg=2,lms=.3);box('ft2',fx-.0150,.945,fz-.250,fx+.0150,.965,fz-.015,m,bev=.0025,seg=2,lms=.4);cyl('ft3',fx,.932,fz-.232,.0105,.014,'inox',18,.001,lms=.05)
-    cyl('ftk',fx+.023,.850,fz,.0170,.030,m,22,.0015,lms=.1,rot=rot('z',-90));tube('ftl',[(fx+.052,.850,fz),(fx+.056,.920,fz)],[.0050,.0044],m,10,.1)
-    tube('ftr',[(fx-.022,.850,fz),(fx-.060,.850,fz)],.0085,m,12,.1);box('fth0',fx-.082,.835,fz-.016,fx-.052,.866,fz+.016,m,bev=.003,seg=2,lms=.1);tube('fth',[(fx-.067,.745,fz),(fx-.067,.990,fz)],[.0100,.0115],m,16,.3);cyl('fthd',fx-.067,.985,fz,.0175,.115,m,22,.002,lms=.2)
-    tube('ftho',smoothpath([(fx-.067,.750,fz),(fx-.074,.62,fz+.010),(fx-.110,.36,fz+.040),(fx-.075,.180,fz+.060),(fx+.015,.200,fz+.058),(fx+.050,.42,fz+.040),(fx+.030,.70,fz+.026),(fx+.004,.812,fz+.022)],7),.0062,'inox' if 0 else m,10,.25);solid(fx-.12,fz-.12,fx+.10,fz+.10)
-    tb=bpy.data.objects['tub'];tw=grid('tubtw',34,64,lambda u,v:(.56+.80*v,.672+.020*math.sin(u*17+.6)*(.45+.55*v),-4.31+(.235+.035*v)*(u-.5)+.05*v),'towel',.9,uvscale=(.36,.80));simcloth('tubtw3',tw,[tb],66,.010,bend=.9,mass=.35,ten=20,comp=20,self=True)
+    m='black';fx,fz=.165,-3.880
+    with group(fx,0,fz,38):          # square column, short curved spout towards the tub, hand shower on the same side, levers on the other
+        cyl('ft',0,0,0,.072,.014,m,44,.0025,lms=.3);cyl('ftc',0,.014,0,.034,.012,m,32,.002,lms=.1);box('ft1',-.0215,.026,-.0215,.0215,.895,.0215,m,bev=.0035,seg=2,lms=.6)
+        box('ft1t',-.0235,.895,-.0225,.0235,.901,.0225,'rubber',bev=0,lms=.02);box('ftop',-.0225,.901,-.0205,.0720,.9110,.0205,m,bev=.0025,seg=2,lms=.3)   # diverter plate on top
+        tube('ft2',smoothpath([(.018,.860,0),(.075,.867,0),(.130,.868,0),(.160,.860,0),(.173,.840,0),(.175,.826,0)],5),[.0125]*4+[.0118]*22,m,18,.4);cyl('ft3',.175,.8235,0,.0088,.003,'inox',16,.0006,lms=.03)
+        cyl('ftk',-.021,.702,0,.0200,.040,m,28,.002,lms=.2,rot=rot('z',90));box('ftl',-.074,.600,-.0105,-.060,.710,.0105,m,bev=.003,seg=2,lms=.2)
+        cyl('ftk2',-.021,.772,0,.0125,.022,m,22,.0012,lms=.1,rot=rot('z',90));tube('ftl2',[(-.036,.772,0),(-.037,.806,0)],[.0042,.0036],m,10,.05)
+        tube('fth0',[(.020,.756,0),(.074,.756,0)],.0085,m,14,.1);box('fthh',.056,.739,-.0150,.090,.773,.0150,m,bev=.004,seg=2,lms=.1)
+        box('fth',.0615,.720,-.0105,.0835,1.000,.0105,m,bev=.0045,seg=2,lms=.4);box('fths',.0838,.885,-.0070,.0846,.988,.0070,'rubber',bev=0,lms=.02);cyl('fthn',.0725,.700,0,.0085,.022,m,16,.001,lms=.05)
+        tube('ftho',smoothpath([(.0725,.702,0),(.070,.62,.004),(.048,.48,.014),(.036,.32,.026),(.052,.165,.032),(.078,.120,.030),(.100,.17,.024),(.098,.32,.016),(.070,.50,.006),(.040,.64,.020),(.022,.684,.018)],7),.0060,m,12,.25)
+    solid(fx-.10,fz-.10,fx+.12,fz+.10)
+    # bath towel folded lengthwise over the rim: a long layer and a shorter one on top, pleats opening towards the hem
+    PR=[(.0,.70,.690),(.02,.775,.757),(.06,.812,.792),(.14,.852,.835),(.28,.905,.896),(.42,.950,.946),(.53,.985,.985),(.565,.995,.997),(.60,1.,1.)]
+    def tubx(y,z):
+        ss=np.interp(y,[q[0] for q in PR],[q[1] for q in PR]);tt=np.interp(y,[q[0] for q in PR],[q[2] for q in PR]);return cx+a*ss*max(0,1-abs((z-cz)/(b*tt))**2.55)**(1/2.55)
+    for lay,(y_in,y_out,wd) in enumerate(((.44,.175,1.),(.47,.365,.93))):
+        zt=-4.300;yr=.590+.034*abs((zt-cz)/b)**2.4
+        def tp(u,v):
+            z=zt+(v-.5)*wd*(.165+.095*u*u)+.012*math.sin(u*2.4);L0=yr-y_in;L1=yr-y_out;d=u*(L0+.05+L1);g_=.0075+lay*.0115
+            if d<L0:y=y_in+d;xx=tubx(.58,z)-.030-(yr-y)*.16;nx,ny=-1,0
+            elif d<L0+.05:
+                t=(d-L0)/.05;an=math.pi*(1-t);xx=tubx(.58,z)-.0135+.0165*math.cos(an);y=yr+.0125*math.sin(an);nx,ny=math.cos(an),math.sin(an)
+            else:y=yr-(d-L0-.05);xx=tubx(y,z)+.001;nx,ny=1,0
+            k=max(0,(d-L0-.03)/(L1+.02));am=.0035+.0135*k**.8;fo=am*(1+math.sin(v*2*math.pi*2.4+.8+lay*.9+.6*math.sin(u*3)))+.0035*k*math.sin(v*17+u*6)
+            return (xx+nx*(g_+fo),y+ny*g_+(.010*k*math.sin(v*5+lay*2) if k>.6 else 0),z)
+        fin(grid('tubtw',64,40,tp,'towel',.9,uvscale=(.72,.30)),.0085)
     # ---- vanity on the right-hand wall, black tap, back-lit mirror
-    zc=-4.075
+    zc=-4.155
     with group(2.24,0,zc,-90):
-        yt,bz=vanity(1.16,.470,True,'black',.335,.150);mixer(yt,.052,'black',True)
-        with group(0,0,0,0):litmirror(.98,1.11,2.22)
-        soap(-.300,yt,.075,.185,.033);towels(.440,yt,.250,.205,.150,3,6)
-    solid(1.76,-4.66,2.24,-3.49)
+        yt,bz=vanity(1.07,.500,True,'black',.330,.155,-.140)
+        with group(-.140,0,0,0):mixer(yt,.052,'black',True)
+        with group(-.120,0,0,0):litmirror(.666,1.050,2.200)
+        soap(-.405,yt,.075,.185,.033);cushion('sbar',-.482,yt+.0105,.095,.074,.021,.050,'soapw',r=.0095,puff=.002,n=10,wr=.0008,seed=4,lms=.3);towels(.395,yt,.235,.250,.180,2,5)
+    solid(1.73,-4.70,2.24,-3.60)
     # ---- toilet on the boxed-out wall, paper and brush by the back wall
-    toilet(1.96,-5.215,-90);solid(1.40,-5.42,1.96,-5.0);holder(1.12,.760,-5.67,'z+');brush(1.80,-5.575)
+    toilet(1.96,-5.215,-90);solid(1.40,-5.42,1.96,-5.0);holder(1.460,.640,-5.67,'z+');brush(1.80,-5.575)
     for x,z in((.60,-5.02),(1.52,-5.02),(.95,-3.78),(1.72,-3.95)):spot(x,z,2.5)
 def bath2():
     ROOM[0]='bathroom2';Z=-5.67
@@ -109,12 +133,13 @@ def bath2():
     cyl('smo',sx,.985,ry,.021,.022,m,22,.0015,lms=.1,rot=rot('z',-90))
     tube('hsp',smoothpath([(sx+.052,1.024,ry),(sx+.060,.90,ry-.012),(sx+.074,.62,ry-.040),(sx+.082,.470,ry-.004),(sx+.074,.58,ry+.036),(sx+.040,.84,ry+.020),(sx+.022,.984,ry)],7),.0062,m,10,.25)
     # linear drain along the side wall, frame with a tile insert
-    box('drn',-2.158,.0004,-5.58,-2.106,.0022,-4.86,'graph',bev=0,lms=.3)
-    box('drs',-2.1545,.0018,-5.576,-2.1095,.0028,-4.864,'rubber',bev=0,lms=.05)
+    box('drn',-2.164,.0004,-5.585,-2.092,.0016,-4.855,'rubber',bev=0,lms=.2)
+    for q in((-2.164,-5.585,-2.1605,-4.855),(-2.0955,-5.585,-2.092,-4.855),(-2.1605,-5.585,-2.0955,-5.5815),(-2.1605,-4.8585,-2.0955,-4.855)):box('drf',q[0],.0016,q[1],q[2],.0030,q[3],'graph',bev=0,lms=.1)
+    box('dri',-2.154,.0016,-5.575,-2.102,.0030,-4.865,'terrazzo',bev=0,lms=.4)
     solid(-2.21,-5.67,xr,-4.70);bottle(-1.965,.985,-5.715,.175,.029);cushion('nsp',-1.830,.999,-5.712,.088,.026,.056,'board',r=.010,puff=.003,n=10,wr=.001,seed=5,lms=.4)
     # ---- vanity under a back-lit mirror
     with group(-.795,0,Z,0):
-        yt,bz=vanity(.620,.450,False,'chrome',.215,.140);mixer(yt,.050,'chrome',False);litmirror(.60,1.16,2.02);soap(.225,yt,.075,.165,.030);towels(-.215,yt,.110,.150,.105,2,-4)
+        yt,bz=vanity(.620,.450,False,'chrome',.215,.140);mixer(yt,.050,'chrome',False);litmirror(.55,1.215,2.075);soap(.225,yt,.075,.165,.030);towels(-.205,yt,.100,.175,.110,2,-4)
     solid(-1.11,Z,-.46,Z+.46)
     for x,z in((-1.72,-5.18),(-.82,-4.75),(-1.45,-3.72),(-2.30,-4.26)):spot(x,z,2.5)
     switch(-.44,1.10,-5.05,'x-',2,'so')

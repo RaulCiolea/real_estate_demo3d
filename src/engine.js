@@ -6,11 +6,12 @@ import { Reflector } from 'three/addons/objects/Reflector.js';
 import { City, aptMatrix } from './city.js';
 import { Apartment } from './apartment.js';
 import { Post } from './post.js';
-import { envAt } from './env.js';
+import { Pano } from './pano.js';
+import { envAt, STUDIO } from './env.js';
 import { TERRACE_OUTSIDE } from './options.js';
 import { APT } from './tower.js';
 
-const { lerp: mix, clamp } = THREE.MathUtils;
+const { lerp: mix, clamp } = THREE.MathUtils, REST = 24; // pictures that are averaged while the camera rests
 // outline of the two terraces, as seen from outside
 const GATE = { x0: -4.40, x1: 2.32, z: 5.95, x2: 5.35, zb: 4.36, back: 3.9, y0: -0.03, y1: 2.735 };
 // window openings on the room side: x0, x1, y0, y1, z
@@ -19,15 +20,23 @@ const WINDOWS = [[-3.45, -0.95, 0, 2.42, 3.90], [0, 1.62, 0, 2.42, 3.90], [2.95,
 export class Engine {
   constructor(canvas, { hi }) {
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, depth: false, stencil: false, powerPreference: 'high-performance' }));
+    r.setOpaqueSort(this.order = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.object.userData.last || 0) - (b.object.userData.last || 0) || a.z - b.z || a.id - b.id); // what is near first, so that little is coloured twice
     r.toneMapping = THREE.NoToneMapping; r.autoClear = false; r.info.autoReset = false; r.setClearColor(0x000000, 0);
-    this.hi = hi; this.post = new Post(r, hi ? 4 : 2); this.city = new City(r, { hi }); this.apt = new Apartment(r, { hi });
-    this.cam = new THREE.PerspectiveCamera(40, 1, 1, 16000); this.camA = new THREE.PerspectiveCamera(); this.camC = new THREE.PerspectiveCamera(); this.camR = new THREE.PerspectiveCamera();
-    for (const c of [this.camA, this.camC, this.camR]) { c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; }
-    this.eye = 1; this.floor = 0; this.M = new THREE.Matrix4(); this.Mi = new THREE.Matrix4(); this.w = 0; this.w2 = 0; this.reveal = 1; this.open = false; this.veil = 0; this.grow = 1; this.keeping = false; this.live = true; this.viewStale = true;
-    this.portal(); this.backdrop(); this.mirrors = []; this.marker();
+    this.hi = hi; this.post = new Post(r, hi ? 4 : 2); this.city = new City(r, { hi }); this.apt = new Apartment(r, { hi }); this.pano = new Pano(r, hi);
+    this.cam = new THREE.PerspectiveCamera(40, 1, 1, 16000); this.camA = new THREE.PerspectiveCamera(); this.camC = new THREE.PerspectiveCamera();
+    for (const c of [this.camA, this.camC]) { c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; }
+    this.eye = 1; this.tone = [1, 1, 1]; this.floor = 0; this.M = new THREE.Matrix4(); this.Mi = new THREE.Matrix4(); this.w = 0; this.w2 = 0; this.reveal = 1; this.open = false; this.veil = 0; this.grow = 1; this.keeping = false; this.live = true; this.viewStale = true; this.rest = false; this.still = 0;
+    this.k = 1; this.low = 0; this.full = false; this.thrift = false; /* for a graphics card that cannot keep up: while the camera moves indoors, the city behind the windows is the picture the reflections use, and mirrors are drawn smaller */ this.part = 0; this.whole = false; this.portal(); this.backdrop(); this.mirrors = []; this.marker(); this.v4 = new THREE.Vector4();
+    // the samples of the big target are brought together only once per frame, after the last thing drawn into it
+    { const t = this.post.rt, n = t.samples; for (const s of [this.city.scene, this.gate, this.far, this.post.sc]) { s.onBeforeRender = () => { if (this.mute) t.samples = 0; }; s.onAfterRender = () => { t.samples = n; }; } }
   }
-  size(w, h, dpr) { this.W = w; this.H = h; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.pw = Math.max(2, Math.round(w * dpr)); this.ph = Math.max(2, Math.round(h * dpr)); this.post.size(this.pw, this.ph); this.cam.aspect = w / h; this.sizeMirrors(); }
-  sizeMirrors() { const k = this.hi ? 0.8 : 0.6; for (const m of this.mirrors || []) m.getRenderTarget().setSize(Math.max(8, Math.round(this.pw * k)), Math.max(8, Math.round(this.ph * k))); }
+  // w, h: size on the page; dpr: sharpness of the canvas; k: share of it that the scene is drawn with. All targets have the size of the canvas and only a part of them is used,
+  // so k may change from one frame to the next without anything being allocated
+  size(w, h, dpr, k = this.k) { this.W = w; this.H = h; const a = Math.max(2, Math.round(w * dpr)), b = Math.max(2, Math.round(h * dpr)); if (a !== this.fw || b !== this.fh) { this.fw = a; this.fh = b; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.post.size(a, b); this.sizeMirrors(); } this.cam.aspect = w / h; this.sharp(k); }
+  sharp(k) { this.k = k; this.share(this.rest); }
+  // a picture at rest is never less sharp than `low`, however little of it is drawn while the camera moves; full: nothing moves at all, so one picture with all pixels
+  share(rest) { const k = this.full ? 1 : rest ? Math.max(this.k, this.low) : this.k, w = Math.max(2, Math.round(this.fw * k)), h = Math.max(2, Math.round(this.fh * k)); if (w === this.pw && h === this.ph && this.post.uw === w && this.post.uh === h) return; this.pw = w; this.ph = h; this.post.use(w, h); this.still = 0; }
+  sizeMirrors() { const k = this.hi ? 0.8 : 0.6; this.looking?.getRenderTarget().setSize(Math.max(8, Math.round(this.fw * k)), Math.max(8, Math.round(this.fh * k))); }
 
   // ---- helpers of the scene
   portal() {
@@ -38,32 +47,43 @@ export class Engine {
     const far = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ ...S, depthFunc: THREE.AlwaysDepth, stencilFunc: THREE.EqualStencilFunc, vertexShader: 'void main(){ gl_Position=vec4(position.xy,1.,1.); }', fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }' })); far.frustumCulled = false; this.far = new THREE.Scene(); this.far.add(far);
   }
   backdrop() { // the city as a picture around the apartment: seen in reflections, and through the windows on phones
-    this.back = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: null }, g: { value: new THREE.Vector3(1, 1, 1) }, rot: { value: new THREE.Vector2(Math.cos(APT.rot), Math.sin(APT.rot)) } },
+    this.back = new THREE.Mesh(new THREE.SphereGeometry(150, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: null }, g: { value: new THREE.Vector3(1, 1, 1) }, w: { value: 0 }, rot: { value: new THREE.Vector2(Math.cos(APT.rot), Math.sin(APT.rot)) } },
       vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=(projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.)).xyww; }',
-      fragmentShader: 'varying vec3 d; uniform samplerCube t; uniform vec3 g; uniform vec2 rot; void main(){ vec3 q=normalize(d); gl_FragColor=vec4(min(textureLod(t,vec3(q.x*rot.x+q.z*rot.y,q.y,-q.x*rot.y+q.z*rot.x),0.).rgb,vec3(30.))*g,1.); }' }));
+      fragmentShader: 'varying vec3 d; uniform samplerCube t; uniform vec3 g; uniform vec2 rot; uniform float w; void main(){ vec3 q=normalize(d), c=min(textureLod(t,vec3(q.x*rot.x+q.z*rot.y,q.y,-q.x*rot.y+q.z*rot.x),0.).rgb,vec3(30.))*g; float l=dot(c,vec3(.2126,.7152,.0722)); gl_FragColor=vec4(mix(c,vec3(l),w*smoothstep(0.,.3,(c.b-c.r)/max(l,1e-4))),1.); }' }));
     this.back.renderOrder = -1000; this.back.frustumCulled = false; this.apt.scene.add(this.back);
   }
-  mirror(room, x, y, z, w, h, ry) {
-    const m = new Reflector(new THREE.PlaneGeometry(w, h), { textureWidth: 8, textureHeight: 8, clipBias: 0.001, multisample: this.hi ? 4 : 2, shader: { name: 'mirror', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: 'uniform mat4 textureMatrix; varying vec4 u; void main(){ u=textureMatrix*vec4(position,1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D tDiffuse; varying vec4 u; void main(){ gl_FragColor=vec4(texture2DProj(tDiffuse,u).rgb*vec3(.93,.95,.95),1.); }' } });
-    m.position.set(x, y, z); m.rotation.y = ry; m.userData.room = room; m.visible = false; m.getRenderTarget().texture.type = THREE.HalfFloatType; this.apt.scene.add(m); m.updateMatrixWorld(true); this.mirrors.push(m);
+  mirror(glass) { // a live reflection laid over a mirror of the model; its place and size come from the glass itself. One target serves all of them: two mirrors never lie on the same part of the picture
+    const { room } = glass.userData, box = new THREE.Box3().setFromObject(glass, true), s = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3()), thin = s.x < s.z ? 'x' : 'z', side = Math.sign(this.apt.probes[room].pos[thin] - c[thin]);
+    const R = (this.looking ||= new Reflector(new THREE.PlaneGeometry(1, 1), { textureWidth: 8, textureHeight: 8, clipBias: 0.001, multisample: this.hi ? 4 : 2, shader: { name: 'mirror', uniforms: { s: { value: new THREE.Vector4(1, 1, 1, 1) }, color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null } }, vertexShader: 'uniform mat4 textureMatrix; varying vec4 u; void main(){ u=textureMatrix*vec4(position,1.); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D tDiffuse; uniform vec4 s; varying vec4 u; void main(){ gl_FragColor=vec4(texture2D(tDiffuse,min(u.xy/u.w*s.xy,s.zw)).rgb*vec3(.875,.895,.89),1.); }' } })), T = R.getRenderTarget(), held = R.material.uniforms.tDiffuse, m = new THREE.Mesh(new THREE.PlaneGeometry(thin === 'x' ? s.z : s.x, s.y), (held.value = null, R.material.clone()));
+    held.value = m.material.uniforms.tDiffuse.value = T.texture; m.material.uniforms.textureMatrix.value = new THREE.Matrix4(); { const a = (thin === 'x' ? s.z : s.x) / 2, b = s.y / 2; m.userData.q = [[-a, -b], [a, -b], [a, b], [-a, b]].map(([x, y]) => new THREE.Vector3(x, y, 0)); }
+    c[thin] += side * (s[thin] / 2 + 0.001); m.position.copy(c); m.rotation.y = thin === 'x' ? side * Math.PI / 2 : side > 0 ? 0 : Math.PI; m.userData.room = room; m.visible = false; this.apt.scene.add(m); m.updateMatrixWorld(true); this.mirrors.push(m);
     // the mirrored camera is a copy of ours, whose matrices are set by hand; the copy has to work out its own
-    const g = m.getReflectionCamera; m.getReflectionCamera = (c) => { const k = g.call(m, c); k.matrixAutoUpdate = k.matrixWorldAutoUpdate = true; return k; }; this.sizeMirrors();
-    const f = m.onBeforeRender; m.onBeforeRender = (...a) => { const v = this.back.visible; this.back.visible = true; f.apply(m, a); this.back.visible = v; }; // a window seen in the mirror shows the city too
+    if (!this.mirrors[1]) { T.resolveDepthBuffer = false; const g = R.getReflectionCamera; R.getReflectionCamera = (c) => { const k = g.call(R, c); k.matrixAutoUpdate = k.matrixWorldAutoUpdate = true; return k; }; this.sizeMirrors(); }
+    // windows seen in the mirror show the city; the light strip hidden behind the glass stays out of its own reflection
+    const strips = this.apt.meshes.filter((q) => q.userData.mat === 'halo');
+    m.paint = () => { const b = this.back, on = b.visible, G = b.material.uniforms.g.value, g = G.clone(); this.outlook().multiply(this.apt.shared.uGain.value); b.visible = true; strips.forEach((s) => { s.visible = false; }); R.matrixWorld.copy(m.matrixWorld); R.onBeforeRender(this.r, this.apt.scene, this.camA); m.material.uniforms.textureMatrix.value.copy(R.material.uniforms.textureMatrix.value); b.visible = on; G.copy(g); strips.forEach((s) => { s.visible = true; }); };
   }
-  // is a bathroom mirror in line with its open door for someone in the hall? A mirror costs a second drawing of the apartment
-  glimpse(m, p) {
-    const id = m.userData.room, z = -2.97, [a, b] = id === 'bathroom1' ? [0.42, 1.46] : [-2.02, -0.98]; if (p.z < z + 0.12) return true; if ((this.apt.move['door_' + id]?.k ?? 1) < 0.01) return false;
-    const h = m.geometry.parameters.width / 2, c = Math.cos(m.rotation.y) * h, s = -Math.sin(m.rotation.y) * h, at = (k) => { const x = m.position.x + c * k, w = m.position.z + s * k; return p.x + ((x - p.x) * (z - p.z)) / (w - p.z); }, u = at(-1), v = at(1); return Math.max(u, v) > a && Math.min(u, v) < b;
+  // The reflections are taken before the picture that shows them, and only when their glass is in it; of each only the part that falls on the glass is drawn
+  reflect(room) {
+    if (!this.mirrors.length) return; const A = this.apt, k = this.hi && !(this.thrift && !this.rest) ? 0.8 : 0.6, w = Math.round(this.pw * k), h = Math.round(this.ph * k), v = this.v4, V = this.camA.matrixWorldInverse, P = this.camA.projectionMatrix, L = [];
+    for (const m of this.mirrors) {
+      const id = m.userData.room; m.visible = false; if (room !== id && !(room === 'hall' && A.move['door_' + id]?.k > 0)) continue; let a = 1, b = 1, c = -1, d = -1, near = false;
+      for (const q of m.userData.q) { v.set(q.x, q.y, q.z, 1).applyMatrix4(m.matrixWorld).applyMatrix4(V); v.x = -v.x; const s = P.elements[8]; P.elements[8] = -s; v.applyMatrix4(P); P.elements[8] = s; if (v.w < 0.02) { near = true; break; } a = Math.min(a, v.x / v.w); b = Math.min(b, v.y / v.w); c = Math.max(c, v.x / v.w); d = Math.max(d, v.y / v.w); }
+      if (near) { a = b = -1; c = d = 1; } else if (a >= 1 || b >= 1 || c <= -1 || d <= -1) continue; const t = this.looking.getRenderTarget(), x = Math.max(0, Math.floor((a * 0.5 + 0.5) * w) - 2), y = Math.max(0, Math.floor((b * 0.5 + 0.5) * h) - 2);
+      t.viewport.set(0, 0, w, h); (m.userData.on ||= new THREE.Vector4()).set(x, y, Math.min(w, Math.ceil((c * 0.5 + 0.5) * w) + 2) - x, Math.min(h, Math.ceil((d * 0.5 + 0.5) * h) + 2) - y); t.scissorTest = true; this.post.fit4(m.material.uniforms.s.value, t, w, h); L.push(m);
+    }
+    if (!L.length) return; const Z = Object.values(A.zones), was = Z.map((q) => q.visible); A.show(null); for (const m of L) { this.looking.getRenderTarget().scissor.copy(m.userData.on); m.paint(); } Z.forEach((q, i) => { q.visible = was[i]; }); for (const m of L) m.visible = true;
   }
   marker() { // where a click on the floor would take you
-    this.mark = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.19, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe2b8, transparent: true, opacity: 0.9, depthWrite: false })); this.mark.visible = false; this.mark.renderOrder = 6; this.apt.scene.add(this.mark);
+    this.mark = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.19, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffe2b8, transparent: true, opacity: 0.9, depthWrite: false })); this.mark.visible = false; this.mark.renderOrder = 6; this.apt.scene.add(this.mark); this.over = new THREE.Scene();
   }
 
   // ---- loading
   loadTower() { return this.city.loadTower(); }
   async loadAll(onP) {
     await Promise.all([this.city.loadTown(onP), this.apt.load(onP)]);
-    this.mirror('bathroom1', 2.24 - 0.0345, 1.665, -4.075, 0.975, 1.105, -Math.PI / 2); this.mirror('bathroom2', -0.795, 1.59, -5.67 + 0.0345, 0.595, 0.855, 0); this.ready = true;
+    for (const m of this.apt.meshes) if (m.userData.mat === 'mirror') this.mirror(m);
+    this.ready = true;
   }
 
   // ---- state
@@ -74,30 +94,43 @@ export class Engine {
     for (const x of set) { r.initTexture(x); if (performance.now() - t0 > 10) { await rest(); t0 = performance.now(); } } await Promise.race([Promise.allSettled(jobs), new Promise((k) => setTimeout(k, 6000))]);
     { const c = this.camA, t = this.post.rt; c.matrixWorld.makeRotationY(0.15).setPosition(-2.36, 1.6, 3.05); c.matrixWorldInverse.copy(c.matrixWorld).invert(); this.target(); t.scissor.set(0, 0, 1, 1); t.scissorTest = true; r.setRenderTarget(t); r.render(A, c); t.scissorTest = false; r.setRenderTarget(null); } // one pixel of the living room: the driver finishes its work before the camera gets there
   }
-  setFloor(f) { if (f === this.floor) return; this.floor = f; this.M.copy(aptMatrix(f)); this.Mi.copy(this.M).invert(); this.city.setFloor(f); this.viewStale = true; if (this.ready) this.apt.dirty.add('living'); /* asks for a new picture of the city: reflections, and the windows on phones */ }
+  // Everything that can appear is drawn once while the page is still loading, each time into a single pixel: the driver prepares its programs and its memory here, not in the middle of a walk
+  async rehearse() {
+    const r = this.r, A = this.apt, C = this.city, t = this.post.rt, rest = () => new Promise((k) => setTimeout(k, 0)), down = (s) => { const c = new THREE.OrthographicCamera(-s, s, s, -s, -9000, 9000); c.rotation.x = -Math.PI / 2; c.updateMatrixWorld(); return c; }, near = down(40), wide = down(6000), dot = (to, scene, cam) => { to.scissor.set(0, 0, 1, 1); to.scissorTest = true; r.setRenderTarget(to); r.render(scene, cam); r.setRenderTarget(null); };
+    const inside = (f) => { const b = this.back.visible, m = this.mark.visible, cut = A.cut; A.show(null); this.back.visible = this.mark.visible = true; f(); this.back.visible = b; this.mark.visible = m; if (A.cut !== cut) A.setDollhouse(!!cut); A.stencil(false); for (const q of this.mirrors) q.visible = false; this.post.use(this.pw, this.ph); };
+    C.shadows(); await rest(); inside(() => { for (const m of this.mirrors) m.visible = true; dot(t, A.scene, near); }); await rest(); inside(() => { A.stencil(true); dot(t, A.scene, near); }); await rest(); inside(() => { A.setDollhouse(true); dot(t, A.scene, near); }); await rest();
+    if (this.looking) { inside(() => dot(this.looking.getRenderTarget(), A.scene, near)); await rest(); }
+    { const L = [...C.scene.children, C.open, C.glow, C.lights, C.beam].filter(Boolean), was = L.map((q) => q.visible), e = C.eye; L.forEach((q) => { q.visible = true; }); /* the city too, which is hidden while the tower stands alone */ C.eye = null; C.parking(); dot(t, C.scene, wide); dot(t, this.gate, near); dot(t, this.far, near); L.forEach((q, i) => { q.visible = was[i]; }); C.eye = e; this.post.use(this.pw, this.ph); } await rest();
+    if (this.hi) { this.post.hole(); this.post.gather(1); this.post.gather(1); } if (this.pano.any) this.post.save(); r.setRenderTarget(null); this.post.keep(); this.post.over(0, 1); this.post.fresh = false; r.setRenderTarget(null); await rest();
+  }
+  setFloor(f) { if (f === this.floor) return; this.part = 0; this.floor = f; this.M.copy(aptMatrix(f)); this.Mi.copy(this.M).invert(); this.city.setFloor(f); this.viewStale = true; if (this.ready) this.apt.dirty.add('living'); /* asks for a new picture of the city: reflections, and the windows on phones */ }
   setOpen(on) { this.open = on; const out = on && TERRACE_OUTSIDE; this.city.U.uOpen.value = out ? 1 : 0; this.city.open.visible = out; this.city.U.uHome.value = on && !TERRACE_OUTSIDE ? 1 : 0; }
   // n: hour, 0 midday to 1 night. While the hour is moving only the scene on screen is relit; `final` settles everything
   setLight(n, final = true, inside = true) {
-    this.n = n; this.env = envAt(n); this.city.setEnv(this.env.city); this.viewStale = true;
-    if (this.ready && (final || inside)) { this.apt.cq.material.uniforms.R.value = final ? 2 : 0; this.apt.setEnv(this.env); this.aptN = n; }
+    this.n = n; this.env = envAt(n); this.city.sliding = !final; this.city.setEnv(this.env.city); this.viewStale = true; if (final) this.part = 0;
+    if (this.ready && (final || inside)) { this.apt.setEnv(this.env); this.aptN = n; }
   }
-  // the opening scene: the tower alone, lit like an object in a studio. k: 0 studio, 1 the city at the current hour
+  // the opening scene: the tower alone on black, drawn by its own lines of light and a lamp from the side that comes up with them.
+  // k: 0 black, 1 the city at the current hour; the lamp goes out first, then the sun rises
   setStudio(k) {
-    const e = this.env, c = e.city; this.studioK = k; const l = clamp(1 - k * 5, 0, 1), up = THREE.MathUtils.smoothstep(k, 0.22, 1); // the studio light goes down first, then the evening comes up
-    this.city.setEnv(k < 1 ? { a: c.a, b: 'night', mix: mix(0.80, c.b === 'night' ? c.mix : 0, up), sun: mix(0, c.sun, up) + 0.86 * l, night: mix(1, c.night, up), lamp: mix(0.6, c.lamp, up), haze: c.haze * up, dir: c.dir } : c);
+    const e = this.env, c = e.city, ss = THREE.MathUtils.smoothstep; this.studioK = k; this.city.U.foot.value = 1 - ss(k, 0.12, 0.34); if (k >= 1) return this.city.setEnv(c); const up = ss(k, 0.22, 1), side = 1 - ss(k, 0, 0.2);
+    const q = { a: c.a, b: 'night', mix: mix(0.94, c.b === 'night' ? c.mix : 0, up), sun: c.sun * up, night: mix(1, c.night, up), lamp: mix(0.8, c.lamp, up), haze: c.haze * up, dir: c.dir };
+    if (side > 0) Object.assign(q, { sun: side * mix(0.3, 1, ss(this.city.U.rise.value, 10, 92)), col: STUDIO.col, dir: STUDIO.dir }); this.city.setEnv(q);
   }
-  // picture of the city from the terrace, for reflections and for the windows on phones
-  refreshView() { this.back.material.uniforms.t.value = this.city.capture(this.floor, this.hi ? 768 : 1024); this.viewStale = false; for (const id in this.apt.probes) this.apt.dirty.add(id); }
+  // picture of the city from the terrace, for reflections and for the windows on phones; one of its six sides per call, or the whole of it
+  refreshView(whole = this.whole || !this.back.material.uniforms.t.value) {
+    this.back.material.uniforms.t.value = this.city.capture(this.floor, this.hi ? 768 : 1024, whole ? -1 : this.part++); if (!whole && this.part < 6) return; this.part = 0; this.viewStale = false; this.apt.renew();
+  }
   busy() { return this.apt.dirty.size > 0 || this.viewStale; }
 
   gains() {
-    const e = this.env, w = this.w, G = this.city.U.gain.value, k = mix(1, e.view, w), s = this.studioK ?? 1, h = 1 - THREE.MathUtils.smoothstep(s, 0.22, 1);
-    const x = mix(e.exOut * k, 1.95, h), t = [0.94, 1, 1.1]; const q = (i) => mix(1, e.wbIn[i], w); G.set(x * mix(e.wb[0], t[0], h) * q(0), x * mix(e.wb[1], t[1], h) * q(1), x * mix(e.wb[2], t[2], h) * q(2)); { const p = this.cam.position.clone().applyMatrix4(this.Mi), far = THREE.MathUtils.smoothstep(Math.hypot(p.x, p.y, p.z - 5), 10, 70); // seen from a distance the eye is set to the facade, not to the terrace
-      const g = mix(e.exBal * mix(1, e.exFar, far), e.exIn * this.eye, w); const S = this.apt.shared; S.uGain.value.set(...[0, 1, 2].map((i) => g * mix(e.wbBal[i], e.wbIn[i], w))); S.uRoom.value.copy(S.uGain.value).multiplyScalar(Math.max(1, (e.exIn * mix(0.24, 0.62 + 1.3 * e.nightShare, far) * (1 - w)) / g)); /* and the rooms behind the terrace look lived in, not dark */ this.apt.tintCore((S.uRoom.value.y / (e.exIn * this.eye * e.wbIn[1])) * mix(0.6, 1, w)); } this.out = 1 - w;
+    const e = this.env, w = this.w, G = this.city.U.gain.value, k = mix(1, e.view, w), s = this.studioK ?? 1, h = this.black = 1 - THREE.MathUtils.smoothstep(s, 0.22, 1);
+    const p = this.cam.position.clone().applyMatrix4(this.Mi), far = THREE.MathUtils.smoothstep(Math.hypot(p.x, p.y, p.z - 5), 10, 70); // seen from a distance the eye is set to the facade, not to the terrace
+    const x = mix(e.exOut * k * mix(e.near, 1, far), 1.95, h), t = [0.94, 1, 1.1]; const q = (i) => mix(1, e.wbIn[i], w); G.set(x * mix(e.wb[0], t[0], h) * q(0), x * mix(e.wb[1], t[1], h) * q(1), x * mix(e.wb[2], t[2], h) * q(2)); { const g = mix(e.exBal * mix(1, e.exFar, far), e.exIn * this.eye, w); const S = this.apt.shared; S.uGain.value.set(...[0, 1, 2].map((i) => g * mix(e.wbBal[i], e.wbIn[i] * this.tone[i], w))); S.uRoom.value.copy(S.uGain.value).multiplyScalar(Math.max(1, (e.exIn * mix(0.24, 0.62 + 1.3 * e.nightShare, far) * (1 - w)) / g)); /* and the rooms behind the terrace look lived in, not dark */ this.apt.tintCore((S.uRoom.value.y / (e.exIn * this.eye * e.wbIn[1])) * mix(0.6, 1, w)); } this.out = 1 - w;
   }
   camera(near) { // apartment camera and city camera from the main one
     const c = this.cam, A = this.camA, C = this.camC; c.updateMatrixWorld(); A.matrixWorld.multiplyMatrices(this.Mi, c.matrixWorld); A.matrixWorldInverse.copy(A.matrixWorld).invert(); A.projectionMatrix.copy(c.projectionMatrix); A.projectionMatrixInverse.copy(c.projectionMatrixInverse); A.matrixWorld.decompose(A.position, A.quaternion, A.scale);
-    C.matrixWorld.copy(c.matrixWorld); C.matrixWorldInverse.copy(c.matrixWorldInverse); C.projectionMatrix.copy(c.projectionMatrix); if (near) { const f = 16000, e = C.projectionMatrix.elements; e[10] = -(f + near) / (f - near); e[14] = (-2 * f * near) / (f - near); } C.projectionMatrixInverse.copy(C.projectionMatrix).invert(); this.city.U.camP.value.copy(c.position); this.city.vh.value = this.ph; A.near = c.near; A.far = c.far;
+    C.matrixWorld.copy(c.matrixWorld); C.matrixWorldInverse.copy(c.matrixWorldInverse); C.projectionMatrix.copy(c.projectionMatrix); if (near) { const f = 16000, e = C.projectionMatrix.elements; e[10] = -(f + near) / (f - near); e[14] = (-2 * f * near) / (f - near); } C.projectionMatrixInverse.copy(C.projectionMatrix).invert(); this.city.U.camP.value.copy(c.position); this.city.look(C); this.city.vh.value = this.ph; A.near = c.near; A.far = c.far;
   }
   // in the rooms, on the terrace or on the balcony; for a camera on its way out, until the terrace has left the picture
   within(p) { const g = GATE, out = this.camA.matrixWorld.elements[10] < -0.7; return p.y > -0.1 && p.y < (out ? 4 : 2.85) && p.x > -7 && p.x < 6.1 && p.z > -6 && p.z < (out ? g.z + 0.6 : p.x > g.x1 ? g.zb + 0.25 : g.z + 0.07); }
@@ -114,35 +147,52 @@ export class Engine {
     return any ? [Math.max(0, R[0] * 0.5 + 0.5), Math.max(0, R[1] * 0.5 + 0.5), Math.min(1, R[2] * 0.5 + 0.5), Math.min(1, R[3] * 0.5 + 0.5)] : null;
   }
 
-  // ---- one frame
-  target() { const r = this.r, t = this.post.rt; t.scissorTest = false; r.setRenderTarget(t); r.setClearColor(0x000000, 0); r.clear(true, true, true); }
-  finish(bloom, th, alpha = 0, out = this.out) { const P = this.post; P.fin.uniforms.alp.value = alpha; P.render(1, bloom, th, out); if (this.keeping) P.keep(); else if (this.veil > 0 && P.fresh) P.over(this.veil, this.grow); }
-  probe(room, near = []) { const A = this.apt; if (!A.dirty.size) return; { const t = performance.now(); if (this.spread && A.probes[room]?.tex && t - (this.probed || 0) < 110) return; this.probed = t; } /* a few a second are enough while the hour or the floor is being chosen */ if (this.viewStale) this.refreshView(); const id = [room, ...near, ...A.dirty].find((q) => A.dirty.has(q)); const e = this.env, k = e.exOut * e.view, b = this.back.visible; this.back.visible = true; this.back.material.uniforms.g.value.set(k * e.wb[0], k * e.wb[1], k * e.wb[2]).divideScalar(e.exIn); A.updateProbe(id, [this.mark, ...this.mirrors]); this.back.visible = b; }
+  // Which rooms are drawn: those that can be seen from here. plan: the floor plan while somebody walks or the film runs. From the terrace, through an open
+  // bathroom door with its mirror, and for the fixed cameras of the comparison, that is all of them
+  cull(p) {
+    const A = this.apt, P = this.plan, D = A.move, shut = (id) => !(D['door_' + id]?.k > 0), room = P && p.z < (p.x > 2.4 ? 2.3 : 3.8) ? P.roomAt(p.x, p.z, true) : null; if (!room || room.startsWith('balcony')) { this.spot = null; return A.show(null); }
+    if (room.startsWith('bathroom') && shut(room)) { this.spot = null; return A.show(new Set([room, 'hall'])); } const doors = !shut('bathroom1') + 2 * !shut('bathroom2'); if (doors !== this.ajar) { this.ajar = doors; this.spot = null; } if (!this.spot || Math.hypot(p.x - this.spot[0], p.z - this.spot[1]) > 0.05) { this.spot = [p.x, p.z]; this.seen = P.around(p.x, p.z); this.seen.add('balcony1').add('balcony2'); for (const b of ['bathroom1', 'bathroom2']) if (shut(b)) this.seen.delete(b); this.seen.add(room); } A.show(this.seen);
+  }
 
-  // the tower on black, with its reflection in the floor
+  // ---- one frame
+  // the camera rests: is there still something to gain from another picture?
+  get rough() { return this.hi && this.isIn && this.pano.k < 1 && this.pw * this.ph < 5.6e6 && this.still < REST; }
+  shake(c, n) { const h = (b) => { let f = 1, r = 0; for (let i = n; i > 0; i = Math.floor(i / b)) { f /= b; r += f * (i % b); } return r - 0.5; }, e = c.projectionMatrix.elements; if (n) { e[8] += (2 * h(2)) / this.pw; e[9] += (2 * h(3)) / this.ph; c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); } }
+  target() { const r = this.r, t = this.post.rt; t.scissor.set(0, 0, this.pw, this.ph); r.setRenderTarget(t); r.setClearColor(0x000000, 0); r.clear(true, true, true); }
+  // the samples and the depth have done their work: a phone need not carry them out to its memory
+  spent() { const g = this.r.getContext(), f = this.r.properties.get(this.post.rt).__webglMultisampledFramebuffer; if (!f) return; this.r.state.bindFramebuffer(g.FRAMEBUFFER, f); g.invalidateFramebuffer(g.FRAMEBUFFER, [g.COLOR_ATTACHMENT0, g.DEPTH_STENCIL_ATTACHMENT]); this.r.setRenderTarget(null); }
+  finish(bloom, th, alpha = 0, out = this.out, src) { const P = this.post; P.fin.uniforms.pk.value = this.isIn && this.walking ? this.pano.k : 0; P.fin.uniforms.alp.value = alpha; const e = this.env, h = this.black ?? 0; P.render(1, bloom, th, out * mix(e.ct, 0.16, h), out * mix(e.st, 0.16, h), src); if (this.keeping) P.keep(); else if (this.veil > 0 && P.fresh) P.over(this.veil, this.grow); }
+  outlook() { const e = this.env, k = e.exOut * e.view * e.near; return this.back.material.uniforms.g.value.set(k * e.wb[0], k * e.wb[1], k * e.wb[2]).divideScalar(e.exIn); } // how bright the city stands behind the windows of a reflection
+  probe(room, near = []) { const A = this.apt; if (!A.dirty.size) return; if (this.viewStale && !A.job?.id && !this.turn) { this.refreshView(); if (!this.whole) { this.turn = !this.part; return; } } /* while the hour moves, the view and the room take turns */ const id = [room, ...near, ...A.dirty].find((q) => A.dirty.has(q)); const b = this.back.visible, w = this.back.material.uniforms.w; this.back.visible = true; this.outlook(); w.value = id.startsWith('balcony') ? 0 : 0.8; /* glass, stone and lacquer indoors mirror a white window, as a camera set to daylight shows it, not a blue one */ A.updateProbe(id, [this.mark, ...this.mirrors], this.whole); if (!A.job.id) this.turn = false; w.value = 0; this.back.visible = b; }
+
+  // which way each point of the picture looks, for the panorama
+  ahead() { const u = this.post.fin.uniforms, c = this.camA, m = new THREE.Matrix3().setFromMatrix4(c.matrixWorld), f = (x, y) => { const q = new THREE.Vector3(x, y, 0.5).applyMatrix4(c.projectionMatrixInverse); return q.multiplyScalar(-1 / q.z).applyMatrix3(m); }; u.d0.value.copy(f(-1, -1)); u.dx.value.copy(f(1, -1)).sub(u.d0.value); u.dy.value.copy(f(-1, 1)).sub(u.d0.value); u.pano.value = this.pano.tex; u.turn.value = this.pano.turn; }
+  // the tower on black
   drawStudio() {
-    const r = this.r, C = this.city, U = C.U; r.info.reset(); this.gains(); this.camera(); C.shadows(); this.target();
-    const R = this.camR; R.matrixWorldInverse.copy(this.cam.matrixWorldInverse).multiply(new THREE.Matrix4().makeScale(1, -1, 1)); R.matrixWorld.copy(R.matrixWorldInverse).invert(); R.projectionMatrix.copy(this.cam.projectionMatrix); R.projectionMatrixInverse.copy(this.cam.projectionMatrixInverse);
-    U.refl.value = 0.42; U.camP.value.set(this.cam.position.x, -this.cam.position.y, this.cam.position.z); r.render(C.scene, R); U.refl.value = 0; U.camP.value.copy(this.cam.position); r.clearDepth(); r.render(C.scene, this.camC); this.finish(0.09, 1.9, 1, 1);
+    this.share(false); const r = this.r, C = this.city, U = C.U; if (!C.ready) C.hide(); /* what has just been built stays out of the picture while the rest is loading */ r.info.reset(); this.gains(); this.camera(); C.shadows(); this.target();
+    U.camP.value.copy(this.cam.position); r.render(C.scene, this.camC); this.spent(); this.finish(0.15, 1.3, 1, 1);
   }
   // the world: outside, inside, and the passage between
   draw(room, near) {
-    const r = this.r, C = this.city, A = this.apt; r.info.reset(); this.gains(); this.camera(); // the chosen floor opens only where the apartment is drawn behind it, otherwise it looks like its neighbours
-    const p = this.camA.position, see = this.open && this.ready && (TERRACE_OUTSIDE ? Math.hypot(p.x, p.y, p.z - 5) < (this.hi ? 320 : 150) : this.within(p)); if (see !== C.open.visible) { C.open.visible = see; C.U.uOpen.value = see ? 1 : 0; C.dirty |= 1; }
-    const inn = see && this.inside(); this.isIn = inn;
-    if (inn || (this.open && this.ready)) this.probe(room || 'living', near); C.shadows();
+    this.share(this.rest); let src; const r = this.r, C = this.city, A = this.apt; r.info.reset(); this.gains(); this.camera(); // the chosen floor opens only where the apartment is drawn behind it, otherwise it looks like its neighbours
+    const p = this.camA.position, see = this.open && this.ready && (TERRACE_OUTSIDE ? Math.hypot(p.x, p.y, p.z - 5) < (this.hi ? 320 : 150) : this.within(p)); if (see !== C.open.visible) { C.open.visible = see; C.U.uOpen.value = see ? 1 : 0; }
+    const inn = see && this.inside(); this.isIn = inn; if (inn) this.cull(p); else if (this.ready) A.show(null);
+    if ((inn || (this.open && this.ready)) && !(this.studioK < 1)) this.probe(room || 'living', near); /* not before it is fully light outside: the windows and the glass would keep a picture of a dark city */ C.shadows();
     if (inn) {
-      const on = this.live, rect = on ? this.windowRect() : null; this.sees = !!rect; this.back.visible = !on; { const G = C.U.gain.value; this.back.material.uniforms.g.value.copy(G); }
-      this.camera(this.camA.position.z > 2.5 ? 0.35 : 1); this.target(); if (rect) { const t = this.post.rt, x = Math.floor(rect[0] * this.pw), y = Math.floor(rect[1] * this.ph); t.scissor.set(x, y, Math.ceil(rect[2] * this.pw) - x, Math.ceil(rect[3] * this.ph) - y); t.scissorTest = true; r.setRenderTarget(t); r.render(C.scene, this.camC); t.scissorTest = false; r.setRenderTarget(t); r.clearDepth(); }
-      A.stencil(false); for (const m of this.mirrors) m.visible = room === m.userData.room || (room === 'hall' && this.glimpse(m, p)); r.render(A.scene, this.camA); for (const m of this.mirrors) m.visible = false;
+      const on = this.live && !(this.thrift && !this.rest && !(room || '').startsWith('balcony')), rect = on ? this.windowRect() : null; this.sees = !!rect; this.back.visible = !on; { const G = C.U.gain.value; this.back.material.uniforms.g.value.copy(G); }
+      this.camera(this.camA.position.z > 2.5 ? 0.35 : 1); const n = this.rest && this.hi && this.pw * this.ph < 5.6e6 ? this.still : -1; A.stencil(false); if (!(this.pano.k >= 1)) { if (n > 0 && n < REST) this.shake(this.camA, n); this.reflect(room); if (n > 0 && n < REST) { this.camA.projectionMatrix.copy(this.cam.projectionMatrix); this.camA.projectionMatrixInverse.copy(this.cam.projectionMatrixInverse); } } this.mute = !(this.pano.k > 0); this.target(); if (rect) { const t = this.post.rt, x = Math.floor(rect[0] * this.pw), y = Math.floor(rect[1] * this.ph); t.scissor.set(x, y, Math.ceil(rect[2] * this.pw) - x, Math.ceil(rect[3] * this.ph) - y); r.setRenderTarget(t); r.render(C.scene, this.camC); t.scissor.set(0, 0, this.pw, this.ph); r.setRenderTarget(t); r.clearDepth(); }
+      const pk = this.pano.k, mk = this.mark.visible; if (pk > 0) { if (!on) { A.group.visible = this.mark.visible = false; r.render(A.scene, this.camA); A.group.visible = true; this.mark.visible = mk; } if (pk < 1) { this.post.save(); r.setRenderTarget(this.post.rt); } this.ahead(); }
+      if (pk >= 1) { this.still = 0; this.spent(); this.finish(0.055, 2.8, 0, this.out); if (mk) { this.over.add(this.mark); r.setRenderTarget(null); r.render(this.over, this.camA); A.scene.add(this.mark); } return; }
+      if (n >= 0) { if (rect) { this.mute = true; this.post.hole(); r.setRenderTarget(this.post.rt); } if (n < REST) this.shake(this.camA, n); }
+      this.mute = false; r.render(A.scene, this.camA); for (const m of this.mirrors) m.visible = false; this.spent(); if (n >= 0) { src = this.post.gather(n < REST ? 1 / (n + 1) : 0); if (n < REST) this.still++; } else this.still = 0;
     } else {
-      this.sees = true; this.target(); r.render(C.scene, this.camC);
-      if (see && p.z > 2) { this.back.visible = false; const mk = this.mark.visible; this.mark.visible = false; r.render(this.gate, this.camA); r.render(this.far, this.camA); A.stencil(true); r.render(A.scene, this.camA); A.stencil(false); this.mark.visible = mk; }
+      this.still = 0; this.sees = true; this.target(); const two = see && p.z > 2; this.mute = two; r.render(C.scene, this.camC);
+      if (two) { this.back.visible = false; const mk = this.mark.visible; this.mark.visible = false; r.render(this.gate, this.camA); r.render(this.far, this.camA); A.stencil(true); this.mute = false; r.render(A.scene, this.camA); A.stencil(false); this.mark.visible = mk; } this.spent();
     }
-    const w = this.w, n = this.env.nightShare; this.finish(mix(mix(0.05, 0.10, n), 0.055, w), mix(mix(1.6, 2.1, n), 2.8, w));
+    const w = this.w, n = this.env.nightShare; this.finish(mix(mix(0.05, 0.10, n), 0.055, w), mix(mix(1.6, 2.1, n), 2.8, w), 0, this.out, src);
   }
   // the apartment without its ceiling
   drawPlan(k = 1) {
-    const r = this.r, A = this.apt; r.info.reset(); this.camera(); this.probe('living'); { const e = this.env, g = e.exIn * mix(0.60, 0.92, e.nightShare) * k; A.shared.uGain.value.set(g * e.wbIn[0], g * e.wbIn[1], g * e.wbIn[2]); A.shared.uRoom.value.copy(A.shared.uGain.value); A.shared.uAmb.value = 0.16 / g; } this.back.visible = false; this.target(); A.stencil(false); this.mirrors.forEach((m) => { m.visible = false; }); r.render(A.scene, this.camA); A.shared.uAmb.value = 0; this.finish(0.04, 2.8, 0, 0);
+    this.share(false); const r = this.r, A = this.apt; r.info.reset(); this.camera(); A.show(null); this.probe('living'); { const e = this.env, g = e.exIn * mix(0.60, 0.92, e.nightShare) * k; A.shared.uGain.value.set(g * e.wbIn[0], g * e.wbIn[1], g * e.wbIn[2]); A.shared.uRoom.value.copy(A.shared.uGain.value); A.shared.uAmb.value = 0.16 / g; } this.back.visible = false; this.target(); A.stencil(false); this.mirrors.forEach((m) => { m.visible = false; }); r.render(A.scene, this.camA); A.shared.uAmb.value = 0; this.spent(); this.finish(0.04, 2.8, 0, 0);
   }
 }

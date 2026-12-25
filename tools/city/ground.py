@@ -1,7 +1,7 @@
 # second half of gen.py: ground rasters, light map of the ground, trees, lamps, cars (runs in gen.py's namespace)
 NC=(30.,20.);NH=320.;NP=4096;SS=2;k,P=ras(*NC,NH,NP,SS);Z=NP*SS
 win=shapely.box(NC[0]-NH-20,NC[1]-NH-20,NC[0]+NH+20,NC[1]+NH+20);clip=lambda g:g.intersection(win)
-AX=math.radians(19.7);ux=np.array([math.cos(AX),math.sin(AX)]);uy=np.array([math.sin(AX),-math.cos(AX)])   # hotel axes: ux along the south facade, uy away from it
+AX=math.radians(19.7);ux=np.array([math.cos(AX),math.sin(AX)]);uy=np.array([math.sin(AX),-math.cos(AX)])   # tower axes: ux along the south facade, uy away from it
 LC=np.array([44.8,35.4]);Hx=lambda a,b:LC+ux*a+uy*b
 loc=lambda pts:shapely.Polygon([Hx(a,b) for a,b in pts])
 im=np.zeros((Z,Z,3),np.uint8);im[:]=(146,142,134)
@@ -14,7 +14,7 @@ for s,c,g in green:
 foot=[s for s in near if s['k'] in('footway','path','steps','pedestrian','cycleway')]
 for s in foot:
     if s.get('sc')!='crosswalk':line(im,P,s['g'],3.2 if s['k']!='pedestrian' else 5.5,(172,165,155),k)
-# forecourt of the hotel: paving, loop, fountain, garage ramps, parking
+# forecourt of the tower: paving, loop, fountain, garage ramps, parking
 apron=shapely.Point(LC).buffer(33).union(loc([(-26,-40),(30,-40),(34,10),(-30,10)]));fill(im,P,apron.difference(cr.buffer(.2)).difference(G1),(166,159,149))
 fill(im,P,cr.buffer(.28),(186,181,173));fill(im,P,cr,(90,90,92))
 loop=shapely.Point(LC).buffer(24.6).difference(shapely.Point(LC).buffer(17.6));fill(im,P,loop.buffer(.25),(186,181,173));fill(im,P,loop,(98,97,97));fill(im,P,shapely.Point(LC).buffer(17.3),(170,164,154))
@@ -185,7 +185,7 @@ def scatter(g,area,hr,ks=None):
                 x,y=R.uniform(x0,x1),R.uniform(y0,y1)
             else:continue
             if free4(x,y):kd=(ks or kind)();put(x,y,kd,R.uniform(*hr)*(1.15 if kd==2 else 1),3.4)
-# the park in front of the hotel: conifers and tall trees at the hotel end, open lawn in the middle, shrubs by the paths
+# the park in front of the tower: conifers and tall trees at the tower end, open lawn in the middle, shrubs by the paths
 import shapely.prepared
 tp=[g for s,c,g in green if c=='park' and abs(g.centroid.x-73)<25 and abs(g.centroid.y+35)<25];PK=tp[0] if tp else None
 if PK is not None:

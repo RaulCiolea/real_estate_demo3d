@@ -3,7 +3,7 @@ H=2.70
 FOOT=[(-2.50,-5.97,2.51,-2.97),(-3.25,-5.12,2.51,-1.42),(2.30,-3.34,6.13,2.90),(-4.59,-1.42,2.34,4.17),(-6.95,1.40,-4.28,4.17),(5.30,2.43,6.13,4.43),(1.83,2.42,2.64,4.36)]
 ROOMS={ # id:(rects,ceiling h)
  'living':([(-4.28,-1.07,-.72,3.90),(-2.93,-1.42,-.72,-1.07)],H),'kitchen':([(-6.70,1.68,-4.28,3.64)],2.43),
- 'hall':([(-2.93,-2.97,2.31,-1.42),(-2.93,-3.65,-2.24,-2.97)],2.56),'bedroom1':([(2.51,-2.99,5.82,2.44)],H),
+ 'hall':([(-2.93,-2.97,2.31,-1.42),(-2.93,-3.65,-2.215,-2.97)],2.56),'bedroom1':([(2.51,-2.99,5.82,2.44)],H),
  'bedroom2':([(-.47,-1.20,2.07,3.15),(-.47,3.15,1.83,3.90)],H),'bathroom1':([(0,-5.67,2.24,-3.17)],2.5),'bathroom2':([(-2.21,-5.67,-.44,-3.17),(-2.56,-4.72,-2.21,-3.81)],2.5)}
 OPEN=[(-1.92,-3.17,-1.08,-2.97,0,2.1,'hall'),(.52,-3.17,1.36,-2.97,0,2.1,'hall'),(2.31,-2.30,2.51,-1.50,0,2.1,'hall'),(-.36,-1.42,.44,-1.20,0,2.1,'hall'),
  (-3.45,3.90,-.95,4.17,0,2.42,'living'),(0,3.90,1.62,4.17,0,2.42,'bedroom2'),(2.95,2.44,5.15,2.90,0,2.42,'bedroom1'),
@@ -15,7 +15,36 @@ SOLID=[(2.51,.56,2.80,2.44,0,H),       # bedroom 1: wall in front of the wardrob
  (1.96,-5.67,2.24,-4.70,0,H),            # bathroom 1: boxed-out cistern wall
  (-2.93,-1.42,-.72,-1.18,2.56,H)]        # beam between hall and living
 OUT=[('balcony1',-4.38,4.17,2.30,5.92),('balcony2',2.64,2.90,5.30,4.32)]
-NOSKIRT=[('hall',-2.93,-3.65,-2.24,-3.0),('bedroom1',2.09,-1.36,2.52,.55),('kitchen',-6.7,1.68,-4.3,3.64)]
+NOSKIRT=[('hall',-2.93,-3.65,-2.20,-3.0),('bedroom1',2.09,-1.36,2.52,.55),('kitchen',-6.7,1.68,-4.3,3.64)]
+def tiles(me,T=.625):
+    """lays the bathroom tiles as a tiler would: centred on every wall so that both edge cuts are as wide as possible,
+    and starting from the column of the picture whose veins reach the edges, so no slice looks like a bare strip"""
+    import cv2;L=cv2.imread(os.environ['RE_WORK']+'/tex/calacatta_c.ppm')[::-1,:,1].astype(np.float32);h,w=L.shape
+    n=20;c=L[:h//(4*n)*(4*n),:w//(5*n)*(5*n)].reshape(4*n,h//(4*n),5*n,w//(5*n)).std((1,3))   # contrast of the veins on a grid of 3 cm, joints left out
+    c[::n]=c[n-1::n]=0;c[:,::n]=c[:,n-1::n]=0
+    P={};uv=me.uv_layers[0]
+    for p in me.polygons:
+        q=p.normal;ax=max(range(3),key=lambda i:abs(q[i]))
+        if ax==2:continue
+        A=[-me.vertices[i].co.y if ax==0 else me.vertices[i].co.x for i in p.vertices];P.setdefault((ax,q[ax]>0,round(me.vertices[p.vertices[0]].co[ax],3)),[]).append((min(A),max(A),p))
+    last=-1
+    for key in sorted(P):
+        S=[]
+        for a,b,p in sorted(P[key],key=lambda q:q[:2]):
+            if S and a<=S[-1][1]+1e-4:S[-1][1]=max(S[-1][1],b);S[-1][2].append(p)
+            else:S.append([a,b,[p]])
+        for a,b,ps in S:
+            W=b-a;cut=lambda f:W/2-max([d for d in (f+i*T for i in range(9)) if d<W/2-1e-4],default=-W/2)   # f: distance of the first joint from the middle
+            f=max((0.,T/2),key=cut);best=None
+            for k in range(5):
+                x=[int((((t*T/n-W/2+(0 if f==0 else T/2))/T+k)*n)%(5*n)) for t in range(int(W/T*n))];e=6 if len(x)>12 else max(1,len(x)//2)
+                s=min(c[r*n:(r+1)*n,g].mean() for r in range(4) for g in (x[:e],x[-e:]))*(.75 if k==last else 1)
+                if best is None or s>best[0]:best=(s,k)
+            k=last=best[1]
+            for p in ps:
+                for li in p.loop_indices:
+                    v=me.vertices[me.loops[li].vertex_index].co;uv.data[li].uv=((((-v.y if key[0]==0 else v.x)-(a+b)/2)/T+(0 if f==0 else .5)+k)/5,v.z/2.5)
+            print('tiles',key,'%.2f..%.2f'%(a,b),'edge cut %.3f'%min(cut(f),W),'column',k,'veins at the edges %.4f'%best[0])
 def build():
     X=sorted({round(v,4) for r in FOOT for v in (r[0],r[2])}|{v for R,_ in ROOMS.values() for r in R for v in (r[0],r[2])}|{v for r in OPEN+SOLID for v in (r[0],r[2])}|{v for r in OUT for v in (r[1],r[3])}|{-7.3,7.3})
     Z=sorted({v for r in FOOT for v in (r[1],r[3])}|{v for R,_ in ROOMS.values() for r in R for v in (r[1],r[3])}|{v for r in OPEN+SOLID for v in (r[1],r[3])}|{v for r in OUT for v in (r[2],r[4])}|{-6.4,6.4})
@@ -61,6 +90,15 @@ def build():
                     else:m='calacatta' if r.startswith('bath') else 'stucco' if r.startswith('balc') else 'paint'
                     if ax!=1 and r=='kitchen' and False:pass
                 F.setdefault((ax,sgn,plane,m,room,kind),set()).add((idx[u],idx[v]))
+    whole={}
+    for (ax,sgn,pl,m,room,kind),cells in F.items():
+        u,v=[(2,1),(0,2),(0,1)][ax]
+        for a,b in sorted(cells):
+            P=[]
+            for s,t in ((L[u][a],L[v][b]),(L[u][a+1],L[v][b]),(L[u][a+1],L[v][b+1]),(L[u][a],L[v][b+1])):
+                p=[0,0,0];p[ax]=L[ax][pl];p[u]=s;p[v]=t;P.append(tuple(p))
+            if (Vector(P[1])-Vector(P[0])).cross(Vector(P[2])-Vector(P[0]))[ax]*sgn<0:P=P[::-1]
+            whole.setdefault((room,m,kind),[]).append(P)
     parts={}
     for (ax,sgn,pl,m,room,kind),cells in F.items():
         u,v=[(2,1),(0,2),(0,1)][ax];cells=set(cells)
@@ -78,11 +116,17 @@ def build():
             if nn[ax]*sgn<0:P=P[::-1]
             parts.setdefault((room,m,kind),[]).append(P)
     objs=[]
-    for (room,m,kind),qs in parts.items():
-        me=bpy.data.meshes.new('shell');vs=[];fs=[]
+    for (room,m,kind),qs in whole.items():
+        me=bpy.data.meshes.new('shell');vs=[];fs=[];ix={}
         for q in qs:
-            n=len(vs);vs+= [tuple(B(*p)) for p in q];fs.append((n,n+1,n+2,n+3))
+            f=[]
+            for p in q:
+                k=tuple(round(c,4) for c in p)
+                if k not in ix:ix[k]=len(vs);vs.append(tuple(B(*p)))
+                f.append(ix[k])
+            fs.append(tuple(f))
         me.from_pydata(vs,[],fs);me.update();boxuv(me,MATS[m]['tile'],grain='h' if m=='oak' and room in LONG else None)
+        if m=='calacatta':tiles(me)
         if room=='ext' and kind=='extt':continue
         lm=.35 if room=='ext' else (.8 if kind in('ceil','bceil') else 1.25 if m in('oak','terrazzo') else 1.)
         o=obj(f'{kind}_{room}_{m}',me,m,lm,room);o['grp']={'ceil':'ceiling','bceil':'ceiling','extb':'ext','ext':'ext'}.get(kind,'base');objs.append(o)

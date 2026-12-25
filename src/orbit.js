@@ -12,7 +12,7 @@ export class Orbit {
     Object.assign(this.goal, { az: this.az, el: clamp(this.el, this.minEl, this.maxEl), d: clamp(this.d, this.minD, this.maxD) }); this.goal.target.copy(this.target);
   }
   set(az, el, d, target) { this.az = az; this.el = el; this.d = d; if (target) this.target.copy(target); Object.assign(this.goal, { az, el, d }); this.goal.target.copy(this.target); }
-  drag(dx, dy, h) { const k = (3.8 / h) * this.speed; this.goal.az -= dx * k; this.goal.el = clamp(this.goal.el + dy * k, this.minEl, this.maxEl); }
+  drag(dx, dy, h) { const k = (3.4 / h) * this.speed; this.goal.az -= dx * k; this.goal.el = clamp(this.goal.el + dy * k, this.minEl, this.maxEl); }
   shift(dx, dy, h, fov) { if (!this.pan) return; const k = (2 * this.d * Math.tan((fov * Math.PI) / 360)) / h, s = Math.sin(this.az), c = Math.cos(this.az), t = this.goal.target; t.x += (-dx * c - dy * s) * k; t.z += (dx * s - dy * c) * k; if (this.box) { t.x = clamp(t.x, this.box[0], this.box[1]); t.z = clamp(t.z, this.box[2], this.box[3]); } }
   zoom(f) { this.goal.d = clamp(this.goal.d * f, this.minD, this.maxD); }
   // returns true while the camera is still moving

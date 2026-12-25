@@ -63,7 +63,7 @@ f=open('bake.bin','wb');allg=[g for g in G if g['mat'] not in('cap',)]
 nt=sum(len(g['P']) for g in allg);f.write(struct.pack('<ii',nt,W))
 kind={'glass':2,'railglass':2,'smoke':2,'sheer':1,'led':3,'halo':3,'bulb':3,'display':4,'spot':4,'mirror':5}
 # area lights: one cluster per lamp; power in the same unit as a downlight (1.0), colour
-CL={};POW={('kitchen','led'):(3.0,(1,.78,.52)),('bathroom1','halo'):(8.5,(1,.72,.40)),('bathroom2','halo'):(5.0,(1,.72,.40)),('bedroom1','bulb'):(.34,(1,.72,.44)),('bedroom2','bulb'):(.30,(1,.76,.50))}
+CL={};POW={('kitchen','led'):(2.2,(1,.75,.47)),('bathroom1','halo'):(5.4,(1,.71,.39)),('bathroom2','halo'):(3.8,(1,.71,.39)),('bedroom1','bulb'):(.34,(1,.72,.44)),('bedroom2','bulb'):(.30,(1,.76,.50))}
 for g in G:
     if kind.get(g['mat'])==3:
         c=g['P'].reshape(-1,3).mean(0);k=(g['room'],g['mat'],round(float(c[2]),1) if g['mat']=='bulb' else 0);g['cl']=CL.setdefault(k,len(CL))
@@ -73,6 +73,7 @@ with open('clusters.txt','w') as cf:
 for g in allg:
     q=len(g['P']);a=np.zeros((q,32),np.float32);a[:,0:9]=g['P'].reshape(q,9);a[:,9:18]=g['N'].reshape(q,9)
     if 'L2' in g:a[:,18:24]=g['L2'].reshape(q,6)
-    a[:,24:27]=albedo(g['mat']);a[:,27]=kind.get(g['mat'],0);a[:,28]=g['room'].startswith('balc') or g['room']=='ext';a[:,29]=g['two'];a[:,30]='L2' in g;a[:,31]=g['cl'] if 'cl' in g else g['isl'] if 'isl' in g else -1
+    a[:,24:27]=albedo(g['mat']);a[:,27]=6 if g.get('grp')=='door_bedroom1' and kind.get(g['mat'],0)==0 else kind.get(g['mat'],0)   # 6: casts no shadow, because the leaf moves
+    a[:,28]=g['room'].startswith('balc') or g['room']=='ext';a[:,29]=g['two'];a[:,30]='L2' in g;a[:,31]=g['cl'] if 'cl' in g else g['isl'] if 'isl' in g else -1
     f.write(a.tobytes())
 f.close();print(nt,{m:np.round(v,2).tolist() for m,v in avg.items() if m in('oak','paint','sofa','walnut')})

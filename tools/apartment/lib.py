@@ -48,7 +48,7 @@ def obj(name,me,m,lms=1.,room=None,smooth=None,wn=False):
         me.shade_smooth()
         if smooth<180:me.set_sharp_from_angle(angle=math.radians(smooth))
     return o
-def boxuv(me,tile,off=(0,0),grain=None):
+def boxuv(me,tile,off=(0,0),grain=None,offz=0.):
     uv=me.uv_layers.new(name='UVMap') if not me.uv_layers else me.uv_layers[0]
     co=me.vertices
     for p in me.polygons:
@@ -57,7 +57,7 @@ def boxuv(me,tile,off=(0,0),grain=None):
             v=co[me.loops[li].vertex_index].co;x,y,z=v.x,v.z,-v.y
             if ax==2:a,b=x,-z
             elif ax==0:a,b=z,y
-            else:a,b=x,y
+            else:a,b=x+offz,y          # offz: where the tiles start on walls that face along z
             if grain=='h':a,b=b,a
             uv.data[li].uv=((a+off[0])/tile[0],(b+off[1])/tile[1])
 def frombm(bm,name,m,lms=1.,smooth=None,wn=False,grain=None,uvs=True,room=None,xf=None,look=None):
@@ -67,7 +67,7 @@ def frombm(bm,name,m,lms=1.,smooth=None,wn=False,grain=None,uvs=True,room=None,x
         if s<0:bmesh.ops.reverse_faces(bm,faces=bm.faces[:])
     me=bpy.data.meshes.new(name);bm.to_mesh(me);bm.free()
     if uvs:
-        r=random.Random(name);boxuv(me,MATS[m]['tile'],(r.random()*3,0) if 'walnut' in m else (0,0),grain)
+        r=random.Random(name);boxuv(me,MATS[m]['tile'],(r.random()*3,r.random()*4 if m=='walnutk' else 0) if 'walnut' in m else (0,0),grain)
     if xf is not None:me.transform(xf);me.update()
     return obj(name,me,m,lms,room,smooth,wn)
 def box(name,x0,y0,z0,x1,y1,z1,m,bev=.003,seg=1,lms=1.,grain=None,xf=None,room=None):

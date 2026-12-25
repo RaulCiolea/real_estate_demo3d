@@ -31,7 +31,7 @@ int main(int ac,char**av){int Q=ac>1?atoi(av[1]):128;int sub=ac>2?atoi(av[2]):1;
  for(int i=0;i<n;i++){int k=tr[i].kind;if(k==0||k==3||k==4||k==5)oid.push_back(i);else if(k==1||(k==2&&fabsf(tr[i].p[0].z+4.70f)<.05f))fid.push_back(i);if(k==3){Cl*b=&cls[(int)tr[i].isl];b->t.push_back(i);b->area+=len(cross(tr[i].p[1]-tr[i].p[0],tr[i].p[2]-tr[i].p[0]))/2;b->cdf.push_back(b->area);}}
  opq=mk(D,oid);flt=mk(D,fid);
  for(auto&c:cls){c.e=c.pw/max(c.area,1e-7f);printf("cluster %.2f %.2f %.2f area %.4f\n",c.c.x,c.c.y,c.c.z,c.area);}
- Portal po[3]={{-3.40,-1.0,.05,2.38,3.98},{.05,1.57,.05,2.38,3.98},{3.0,5.1,.05,2.38,2.60}};vector<Spot>sp;{FILE*g=fopen("spots.txt","r");F a,b,c;while(fscanf(g,"%f %f %f",&a,&b,&c)==3){bool out=c>3.95f||(a>2.6f&&c>2.6f);sp.push_back({V(a,b-.012f,c),out?.38f:1.f});}fclose(g);}
+ Portal po[3]={{-3.40,-1.0,.05,2.38,3.98},{.05,1.57,.05,2.38,3.98},{3.0,5.1,.05,2.38,2.60}};vector<Spot>sp;{FILE*g=fopen("spots.txt","r");F a,b,c,k;while(fscanf(g,"%f %f %f %f",&a,&b,&c,&k)==4){bool out=c>3.95f||(a>2.6f&&c>2.6f);sp.push_back({V(a,b-.012f,c),(out?.62f:1.f)*k});}fclose(g);}
  size_t N=(size_t)W*W;vector<Slot>sl(N*4);vector<uint8_t>cn(N,0);
  // raster
  for(int i=0;i<n;i++){T&t=tr[i];if(!t.lit)continue;F x[3],y[3];for(int k=0;k<3;k++){x[k]=t.uv[k*2]*W;y[k]=t.uv[k*2+1]*W;}F A=(x[1]-x[0])*(y[2]-y[0])-(x[2]-x[0])*(y[1]-y[0]);int X0=max(0.f,floorf(min({x[0],x[1],x[2]})-.5f)),X1=min((F)W-1,ceilf(max({x[0],x[1],x[2]})+.5f)),Y0=max(0.f,floorf(min({y[0],y[1],y[2]})-.5f)),Y1=min((F)W-1,ceilf(max({y[0],y[1],y[2]})+.5f));
@@ -45,7 +45,7 @@ int main(int ac,char**av){int Q=ac>1?atoi(av[1]):128;int sub=ac>2?atoi(av[2]):1;
  vector<int>act;for(size_t q=0;q<N;q++)if(cn[q])act.push_back(q);printf("texels %zu of %zu\n",act.size(),N);fflush(stdout);
  const int S=4;vector<F>dir((size_t)act.size()*S*3,0.f);double t0=omp_get_wtime();
  auto pt=[&](int q,int s,V&p,V&ng,V&ns,T*&t){Slot&k=sl[(size_t)q*4+s%cn[q]];t=&tr[k.t];F u=min(max(k.u,.004f),.996f),v=min(max(k.v,.004f),.996f);if(u+v>.998f){F r=.998f/(u+v);u*=r;v*=r;}F w=1-u-v;p=t->p[0]*w+t->p[1]*u+t->p[2]*v;ng=norm(cross(t->p[1]-t->p[0],t->p[2]-t->p[0]));ns=norm(t->n[0]*w+t->n[1]*u+t->n[2]*v);if(dot(ng,ns)<0)ng=ng*-1;p+=ng*.0012f;};
- V sund[2]={norm(V(-.18,.508,.842)),norm(V(-.69,.174,.703))};F suna[2]={.012f,.026f};
+ V sund[2]={norm(V(-.18,.508,.842)),norm(V(-.5825,.2756,.7647))};F suna[2]={.012f,.016f};
  #pragma omp parallel for schedule(dynamic,2048)
  for(size_t a=0;a<act.size();a++){int q=act[a];Rng r(q);F o1=r.f(),o2=r.f();F*out=&dir[a*S*3];V p,ng,ns;T*t;pt(q,0,p,ng,ns,t);int sides=t->two?2:1;F sk=1.f/sides;
   for(int sd=0;sd<sides;sd++){

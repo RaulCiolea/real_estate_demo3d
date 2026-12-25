@@ -1,4 +1,4 @@
-"""City around the hotel, from Overture Maps (OpenStreetMap contributors, ODbL).
+"""City around the tower, from Overture Maps (OpenStreetMap contributors, ODbL).
 in : RE_WORK/ov/{b,seg,land,use}.parquet      out: assets/city/{city.bin,city.json,near.webp,far.webp,gi.webp}
 Frame: x east, y up, z south, metres, origin 44.4366 N 26.1019 E."""
 import os,sys,math,json,random,struct,time

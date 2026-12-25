@@ -18,19 +18,32 @@ def leaf(n,x,z,ang,w,side,hall='door',room='doorwh',hside=1,h=2.072,grp=None):
         for s,m in((side,hall),(-side,room)):
             lo,hi=sorted((s*.0005,s*.020));box(n,0,.008,lo,w,h,hi,m,bev=.0016,lms=.8)
             lever(w-.062,1.04,s*.020,'z+' if s>0 else 'z-',-1 if s>0 else 1,'black')
-        for y in(.22,1.05,1.86):cyl(n+'hg',-.004,y,0,.0075,.092,'black',12,.001,lms=.05);box(n+'hp',-.0012,y,-.0208,.026,y+.092,.0208,'black',bev=0,lms=.05)
+        for y in(.22,1.05,1.86):cyl(n+'hg',-.004,y,0,.0075,.092,'black',12,.001,lms=.05);box(n+'hp',.0,y,-.0208,.026,y+.092,.0208,'black',bev=0,lms=.05)
         box(n+'st',w-.0008,.95,-.011,w+.0012,1.12,.011,'inox',bev=0,lms=.05)
     if grp:
         for q in set(bpy.data.objects.keys())-n0:bpy.data.objects[q]['grp']=grp
+def thermostat(x,y,z,face,text):
+    """white wall thermostat, 106 mm square, black glass front with the temperature in lit figures"""
+    ang={'z+':0,'x+':90,'z-':180,'x-':-90}[face]
+    with group(x,y,z,ang):
+        box('thb',-.053,-.053,0,.053,.053,.0145,'plug',bev=.004,seg=3,lms=.4);box('thg',-.0465,-.0465,.0140,.0465,.0465,.0155,'ovglass',bev=.0006,lms=.1)
+        c=bpy.data.curves.new('thc','FONT');c.body=text;c.font=bpy.data.fonts.load(os.path.dirname(os.path.abspath(__file__))+'/../../assets/fonts/hanken-grotesk-latin-wght-normal.woff2',check_existing=True);c.size=.056;c.offset=.0004;c.resolution_u=4
+        o=bpy.data.objects.new('thc',c);S.collection.objects.link(o);bpy.context.view_layer.update();me=bpy.data.meshes.new_from_object(o);X=[v.co.x for v in me.vertices];Y=[v.co.y for v in me.vertices];dx,dy=(min(X)+max(X))/2,(min(Y)+max(Y))/2
+        bpy.data.objects.remove(o);bm=bmesh.new();bm.from_mesh(me)
+        for v in bm.verts:v.co=B(v.co.x-dx+.001,v.co.y-dy+.005,.0159)
+        frombm(bm,'thd','display',0)
+        for u,k in((-.026,0),(.026,1)):     # minus and plus
+            box('ths',u-.0040,-.0345,.0155,u+.0040,-.0333,.0159,'display',bev=0,lms=0)
+            if k:box('ths',u-.0006,-.0379,.0155,u+.0006,-.0299,.0159,'display',bev=0,lms=0)
 def hall():
     ROOM[0]='hall'
     # ---- fitted wardrobe: taupe below and above, walnut in the middle, black finger recess, walnut gables
-    x0,x1,z=-2.93,-2.24,-2.955;xm=(x0+x1)/2;t=.018
-    box('hw',x0+.002,.001,-3.64,x1-.002,2.553,z-.021,'rubber',bev=0,lms=.1)
+    x0,x1,z=-2.93,-2.20,-2.955;xm=(x0+x1)/2;t=.018
+    box('hw',x0,0,-3.64,x1-.030,2.555,z-.021,'rubber',bev=0,lms=.1)        # behind the doors it stays clear of the bathroom on the other side of the wall
     for a,b in((x0+t,xm),(xm,x1-t)):
-        for y0,y1,m in((.045,.715,'taupe'),(.715,2.085,'walnut'),(2.085,2.553,'taupe')):panel('hwd','z',z,1,a,y0,b,y1,m,gap=.0016)
-    for a in(x0,x1-t):box('hwg',a,0,z-.60,a+t,2.556,z+.004,'walnut',bev=.001,lms=.5)
-    box('hwp',x0+t,0,z-.05,x1-t,.044,z-.035,'walnut',bev=0,lms=.4)
+        for y0,y1,m in((.083,.715,'taupe'),(.715,2.085,'walnut'),(2.085,2.553,'taupe')):panel('hwd','z',z,1,a,y0,b,y1,m,gap=.0016)
+    for a,d in((x0,.60),(x1-t,.150)):box('hwg',a,0,z-d,a+t,2.556,z+.004,'walnut',bev=.001,lms=.5)
+    box('hwp',x0+t,0,z-.0205,x1-t,.080,z-.014,'walnut',bev=0,lms=.4,grain='h')
     for s in(-1,1):box('hwh',xm+s*.0095-.0065,.80,z-.004,xm+s*.0095+.0065,1.24,z+.0012,'rubber',bev=.0004,lms=.1)
     solid(x0,-3.65,x1,z)
     # ---- entrance door: flush charcoal leaf, steel peephole, long-plate handle and security lock
@@ -47,15 +60,15 @@ def hall():
         ROOM[0]=r;lining('z',a,b,-3.17,-3.055,'doorlt');architrave('z',a,b,-3.17,-1,'doorlt')
         ROOM[0]='hall';leaf('dl_'+r,a+.020,-2.990,0,b-a-.043,1,'door','doorlt',grp='door_'+r)
     lining('x',-2.30,-1.50,2.31,2.42,'door');architrave('x',-2.30,-1.50,2.31,-1,'door');lining('z',-.36,.44,-1.42,-1.30,'door');architrave('z',-.36,.44,-1.42,-1,'door')
-    ROOM[0]='bedroom1';lining('x',-2.30,-1.50,2.42,2.51,'doorlt');architrave('x',-2.30,-1.50,2.51,1,'doorlt');leaf('dl1',2.533,-1.528,-32,.755,-1,'door','doorwh',grp='door_bedroom1')
+    ROOM[0]='bedroom1';lining('x',-2.30,-1.50,2.42,2.51,'doorlt');architrave('x',-2.30,-1.50,2.51,1,'doorlt');leaf('dl1',2.540,-1.528,-79,.755,-1,'door','doorwh',grp='door_bedroom1')
     for i in range(6):   # leaf pushed open against the wardrobe
-        a,b=.755*i/6,.755*(i+1)/6;solid(2.533+.848*a,-1.528+.530*a-.02,2.533+.848*b,-1.528+.530*b+.02)
+        a,b=.755*i/6,.755*(i+1)/6;solid(2.500,-1.528+.982*a,2.560+.191*b,-1.528+.982*b)
     
     ROOM[0]='bedroom2';lining('z',-.36,.44,-1.30,-1.20,'doorlt');architrave('z',-.36,.44,-1.20,1,'doorlt');leaf('dl2',-.338,-1.178,-86,.755,-1,'doorwh','door');solid(-.47,-1.20,-.318,-.42)
     ROOM[0]='hall'
     for x in(-1.9,-.3,1.3):spot(x,-2.2,2.56)
-    switch(-2.06,1.06,-2.97,'z+',1);switch(-2.93,1.06,-1.52,'x+',3);switch(1.56,1.06,-2.97,'z+',2);switch(-1.0+1.35,.24,-2.97,'z+',1,'so')
+    # 1.06 m above the floor like the handles, 8 to 14 cm clear of the frames, on the side where the door opens; the entrance group and the thermostat share one axis
+    switch(-.95,1.06,-2.97,'z+',1);switch(-2.93,1.06,-1.36,'x+',3);switch(1.56,1.06,-2.97,'z+',2);switch(-1.0+1.35,.24,-2.97,'z+',1,'so')
+    thermostat(-2.93,1.50,-1.36,'x+','23°')
     # slim threshold where the boards change direction
     box('thr',-2.93,0,-1.432,-.72,.0026,-1.408,'thresh',bev=.0008,lms=.3)
-    # intercom beside the entrance
-    box('icm',-2.93,1.36,-1.565,-2.912,1.53,-1.475,'plug',bev=.004,seg=2,lms=.3);box('ics',-2.9125,1.425,-1.553,-2.9115,1.515,-1.487,'ovglass',bev=0,lms=.1)

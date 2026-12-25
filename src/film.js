@@ -8,11 +8,12 @@ export const MARKS = [
 export const END = 99;
 // k: 0 on a phone held upright, 1 on a wide screen
 export const keys = (floorHeight, k) => {
-  const y = floorHeight + 1.55, up = 1 - k, a = (t, p, look, fov, o = {}) => ({ t, f: 'a', p, look, fov, ...o }), c = (t, p, look, fov, o = {}) => ({ t, f: 'c', p, look, fov, ...o });
+  const y = floorHeight + 1.55, up = 1 - k, n = 0.58; // the film runs at sunset until it leaves the bedroom
+  const a = (t, p, look, fov, o = {}) => ({ t, f: 'a', p, look, fov, n, ...o }), c = (t, p, look, fov, o = {}) => ({ t, f: 'c', p, look, fov, n, ...o });
   return [
     // the tower
-    c(2.4, [54, 24, 116 + up * 60], [33, 46, -78], 34, { n: 0.58 }),
-    c(5.6, [24, y * 0.66, 74 + up * 46], [33, y * 0.86, -76], 40, { n: 0.58 }),
+    c(2.4, [54, 24, 116 + up * 60], [33, 46, -78], 34),
+    c(5.6, [24, y * 0.66, 74 + up * 46], [33, y * 0.86, -76], 40),
     c(9.2, [26, y + 5, 12 + up * 16], [37, y - 0.5, -72], 40),
     ...(TERRACE_OUTSIDE ? [ // over the terrace and through its door
       a(12.4, [-2.9, 2.3, 24], [-2.4, 1.5, 3], 44),
@@ -33,7 +34,7 @@ export const keys = (floorHeight, k) => {
     a(42.4, [-4.75, 1.52, 2.20], [-6.0, 0.96, 3.2], 60),
     // through the living room and the hall
     a(45.9, [-3.55, 1.52, 1.45], [-1.5, 1.20, -0.7], 62),
-    a(47.6, [-3.46, 1.53, 0.05], [-1.2, 1.28, -1.6], 62),
+    a(47.6, [-3.60, 1.53, 0.12], [-1.2, 1.28, -1.6], 62),
     a(49.4, [-2.58, 1.53, -1.12], [-0.5, 1.36, -2.30], 60),
     a(51.4, [-1.0, 1.53, -1.98], [2.3, 1.32, -2.02], 60),
     a(53.4, [1.35, 1.52, -2.06], [3.9, 1.24, -1.80], 60),
@@ -41,9 +42,9 @@ export const keys = (floorHeight, k) => {
     a(56.0, [2.98, 1.50, -2.04], [4.65, 1.02, -0.5], 60),
     a(59.6, [3.62, 1.48, -1.62], [4.50, 0.92, 0.9], 60),
     a(63.4, [3.20, 1.48, 0.22], [4.1, 1.10, 2.6], 60),
-    a(65.9, [3.74, 1.51, 1.72], [3.84, 1.32, 6], 60, { n: 0.58 }), // between the curtains
+    a(65.9, [3.74, 1.51, 1.72], [3.84, 1.32, 6], 60), // between the curtains
     // out over the city, while the evening turns to night
-    a(68.3, [3.86, 1.62, 3.60], [3.4, 1.05, 9], 58, { n: 0.58 }),
+    a(68.3, [3.86, 1.62, 3.60], [3.4, 1.05, 9], 58),
     a(70.6, [3.2, 4.2, 10.5], [-1.0, -5.0, 40], 54, { n: 0.62 }),
     c(74.6, [8, y + 34, 40], [-40, 6, 190], 50, { n: 0.72 }),
     c(79.6, [96, y + 60, 92], [22, 26, -70], 46, { n: 0.86 }),

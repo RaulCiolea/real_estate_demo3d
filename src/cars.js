@@ -1,5 +1,5 @@
 // Cars, vans and buses as smooth shells: rings across the body from nose to tail, with the glass, lamps and pillars where the rings put them.
-// x to the right, y up, the nose at -z, origin on the ground between the wheels. Every model comes in full (near) and simple (far).
+// x to the right, y up, the nose at -z, origin on the ground between the wheels. Every model comes in full (near), simple, and as a bare shell for the far end of the boulevard.
 import { Solid, K } from './solid.js';
 const BLK = [20, 20, 22], GLA = [26, 31, 36], TRIM = [40, 41, 44], RIM = [176, 179, 183], HUB = [74, 77, 82], PLATE = [232, 234, 236], LMP = [226, 230, 232], RED = [188, 20, 14], P = [255, 255, 255], ROOF = [226, 228, 226];
 const paint = [P, [K.paint, 1]], glass = [GLA, [K.paint, 2]], black = [BLK, [0]], trim = [TRIM, [0]], lampF = [LMP, [K.lamp, 1]], lampR = [RED, [K.tail, 1]], white = [ROOF, [0]];
@@ -25,8 +25,8 @@ function wheel(s, sg, x, z, r, fine) { // dark arch, tyre, rim with five spokes
 }
 // one side of a ring from the sill to the middle of the roof; o: [z, sill, half width, shoulder, top, half width of the top, drop of its edge]
 const half = ([z, y0, w, sh, top, t, e]) => [[w * 0.93, y0, z], [w * 0.985, y0 + 0.1, z], [w, y0 + (sh - y0) * 0.55, z], [w * 0.975, sh, z], [t, top - e, z], [t * 0.9, top - e * 0.35, z], [t * 0.5, top - e * 0.06, z], [0, top, z]];
-const PICK = [1, 2, 3, 4, 7]; // points of the simple model
-const ring = (o, fine) => { let h = half(o); if (!fine) h = PICK.map((k) => h[k]); return [...h.map(([x, y, z]) => [-x, y, z]), ...h.slice(0, -1).reverse()]; };
+const PICK = [1, 2, 3, 4, 7], BARE = [1, 3, 4, 7]; // points of the simple model and of the shell
+const ring = (o, fine, far) => { let h = half(o); if (!fine) h = (far ? BARE : PICK).map((k) => h[k]); return [...h.map(([x, y, z]) => [-x, y, z]), ...h.slice(0, -1).reverse()]; };
 // number of a strip as in the full model, counted from the sill, the same on both sides
 const strip = (k, fine) => (fine ? Math.min(k, 13 - k) : [1, 2, 3, 5][Math.min(k, 7 - k)]);
 
@@ -40,6 +40,13 @@ const CARS = [{ // saloon
   R: [[-2.50, 0.32, 0.80, 0.80, 0.87, 0.68, 0.02], [-2.43, 0.28, 0.905, 0.89, 0.99, 0.76, 0.035], [-2.15, 0.22, 0.95, 0.98, 1.10, 0.80, 0.04], [-1.78, 0.22, 0.965, 1.06, 1.19, 0.83, 0.045], [-1.06, 0.22, 0.97, 1.12, 1.90, 0.76, 0.08], [-0.42, 0.22, 0.97, 1.13, 1.99, 0.77, 0.09], [-0.30, 0.22, 0.97, 1.13, 2.0, 0.77, 0.09], [0.78, 0.22, 0.97, 1.13, 2.01, 0.77, 0.09], [0.90, 0.22, 0.97, 1.13, 2.01, 0.77, 0.09], [1.98, 0.22, 0.97, 1.13, 2.0, 0.77, 0.09], [2.36, 0.23, 0.965, 1.13, 1.97, 0.765, 0.09], [2.46, 0.28, 0.94, 1.11, 1.91, 0.75, 0.08], [2.50, 0.32, 0.91, 1.08, 1.82, 0.73, 0.07]],
   side: [3, 4, 6, 8], post: [], front: [3], rear: [], eyes: [0.3, 1, 0.4, 0.50], tail: [0.05, 1, 0.8, 0.80], axles: [-1.55, 1.42], r: 0.34, mirror: [-1.42, 1.18], seams: [-1.28, -0.36, 0.84], plate: [0.48, 0.59, 0.50, 0.61], hatch: true
 }];
+// the shell alone, standing on a dark band instead of wheels: about ninety triangles, enough for a car that is a few pixels long
+export function shape(kind) {
+  const s = new Solid(), C = CARS[kind], n = C.R.length, f = C.front[0], b = C.rear[0] ?? n - 3, I = [0, 2, f, f + 1, b, (C.rear.at(-1) ?? n - 3) + 1, n - 1], R = I.map((i) => ring(C.R[i], false, true)), at = (q) => [1, 3, 5][Math.min(q, 5 - q)];
+  shell(s, R, (j, q) => { const i = I[j], k = at(q); return k === 3 && j > 1 && j < 5 && i <= C.side.at(-1) ? glass : k === 5 && (C.front.includes(i) || C.rear.includes(i)) ? glass : paint; }); cap(s, R[0], false, () => paint); cap(s, R.at(-1), true, (q) => (C.hatch && at(q) === 3 ? glass : paint));
+  const w = C.R[4][2] - 0.02, h = C.r, a = C.R[0][0] + 0.12, e = C.R[n - 1][0] - 0.12, P = [[w, a], [w, e], [-w, e], [-w, a]]; for (let i = 0; i < 4; i++) { const [x, z] = P[i], [u, v] = P[(i + 1) % 4]; s.quad([u, 0, v], [x, 0, z], [x, h, z], [u, h, v], BLK); }
+  return s;
+}
 export function car(kind, fine) {
   const s = new Solid(), C = CARS[kind], n = C.R.length, R = C.R.map((o) => ring(o, fine));
   shell(s, R, (i, q) => { const k = strip(q, fine); if (k === 0) return trim; if (k === 3 && C.side.includes(i)) return glass; if (k === 3 && C.post.includes(i)) return black; if (k >= 5 && (C.front.includes(i) || C.rear.includes(i))) return glass; if (fine) return paint; if (i === 0) return k === 2 ? lampF : k >= 5 ? black : paint; return i === n - 2 && k === 2 ? lampR : paint; });

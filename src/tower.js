@@ -1,4 +1,4 @@
-// The hotel tower, modelled in code from the map outline and photographs: three pylons, three concave facades,
+// The tower, modelled in code from the map outline and photographs: three pylons, three concave facades,
 // white corner balconies, the glazed band with its projecting bay, crown, sign, podium and roof.
 import { Solid, K, offs, along, at, sub, arc3 } from './solid.js';
 import glyphs from './glyphs.json';
@@ -78,15 +78,20 @@ export function towerBody() {
     s.wall(offs(A, -0.02), 0, BASE - 0.5, BEIGE2, { m: Z(K.panel, 15, 30), ao0: 0.6 });
   });
   const nS = right(dir(PYL[2][3], PYL[2][4])); v([12.5, 63.6], dir([0, 0], add(right(dir([12.5, 63.6], S.L)), dir(S.L, [12.5, 63.6]))), 0.5, CR1); v([53.1, 77.6], dir([0, 0], add(right(dir(S.R, [53.1, 77.6])), dir(S.R, [53.1, 77.6]))), 0.5, CR1);
-  // ---- emblems on the pylons, pointed ovals with a G
-  const oval = (P, a, y) => { const p = add(P, a.d, a.s), n = a.n, t = a.d, N = 18; const O = (r) => [...Array(2 * N).keys()].map((i) => { const k = (i / N) * Math.PI, sx = Math.sin(k), cy = Math.cos(k); return [Math.sign(sx) * Math.pow(Math.abs(sx), 1.25) * 1.38 * r, cy * 2.2 * r]; }); const pt = (q, d) => { const e = add(add(p, t, q[0]), n, d); return [e[0], y + q[1], -e[1]]; }; const o = O(1), i = O(0.86); const nn = [n[0], 0, -n[1]];
-    for (let k = 0; k < o.length; k++) { const j = (k + 1) % o.length; s.quad(pt(o[j], 0.02), pt(o[k], 0.02), pt(o[k], 0.42), pt(o[j], 0.42), [200, 200, 196], {}); s.quad(pt(o[k], 0.42), pt(i[k], 0.42), pt(i[j], 0.42), pt(o[j], 0.42), [236, 236, 232], { n: nn, m: Z(K.sign, 1) }); s.quad(pt(i[k], 0.36), pt([0, 0], 0.36), pt([0, 0], 0.36), pt(i[j], 0.36), [96, 98, 102], { n: nn, m: Z(K.matte) }); }
-    glyph(s, glyphs.G[1], (q) => pt([q[0] * 2.05 - 0.84, q[1] * 2.05 - 0.72], 0.44), nn); };
-  const emb = (P, a, b) => { const d = dir(P[a], P[b]), l = Math.hypot(P[b][0] - P[a][0], P[b][1] - P[a][1]); oval(P[a], { d, s: l / 2, n: right(d) }, 85.9); };
+  // ---- emblems on the pylons: a thin ring with the initials
+  const disc = (P, a, y) => { const p = add(P, a.d, a.s), n = a.n, t = a.d, N = 44; const O = (r) => [...Array(N).keys()].map((i) => { const k = (i / N) * Math.PI * 2; return [Math.sin(k) * r, Math.cos(k) * r]; }); const pt = (q, d) => { const e = add(add(p, t, q[0]), n, d); return [e[0], y + q[1], -e[1]]; }; const o = O(1.62), i = O(1.5); const nn = [n[0], 0, -n[1]];
+    for (let k = 0; k < N; k++) { const j = (k + 1) % N; s.quad(pt(o[j], 0.02), pt(o[k], 0.02), pt(o[k], 0.3), pt(o[j], 0.3), [120, 112, 100], {}); s.quad(pt(o[k], 0.3), pt(i[k], 0.3), pt(i[j], 0.3), pt(o[j], 0.3), [236, 232, 224], { n: nn, m: Z(K.sign, 1) }); s.quad(pt(i[k], 0.24), pt([0, 0], 0.24), pt([0, 0], 0.24), pt(i[j], 0.24), [74, 68, 60], { n: nn, m: Z(K.matte) }); }
+    mono(1.42, (q, dep) => pt(q, 0.27 + dep), nn, 0.05); };
+  // the initials, centred on the origin of a flat frame
+  function mono(em, pt, n, dep) { const w = (glyphs.R[0] + glyphs.C[0]) * em; let u = -w / 2; for (const c of 'RC') { const x = u; glyph(s, glyphs[c][1], (q, d = 0) => pt([x + q[0] * em, (q[1] - 0.35) * em], d), n, dep); u += glyphs[c][0] * em; } }
+  const emb = (P, a, b) => { const d = dir(P[a], P[b]), l = Math.hypot(P[b][0] - P[a][0], P[b][1] - P[a][1]); disc(P[a], { d, s: l / 2, n: right(d) }, 85.9); };
   for (const P of PYL) { emb(P, 0, 1); emb(P, P.length - 2, P.length - 1); }
-  // ---- sign along the crown
-  { const A = arcOf(S, 80), O = offs(A, 0.42), L = along(O).at(-1), txt = 'GRAND HOTEL BUCHAREST', em = 1.74; let w = 0; for (const c of txt) w += (c === ' ' ? 0.36 : glyphs[c][0] + 0.02) * em; let u = (L - w) / 2; const y = 85.1; for (const c of txt) { if (c !== ' ') { const P = at(O, u), Q = at(O, u + glyphs[c][0] * em), d = dir(P, Q), n = right(d); glyph(s, glyphs[c][1], (q, dep = 0) => { const e = add(add(P, d, q[0] * em), n, dep); return [e[0], y + q[1] * em, -e[1]]; }, [n[0], 0, -n[1]], 0.16); } u += (c === ' ' ? 0.36 : glyphs[c][0] + 0.02) * em; }
-    const r = offs(sub(A, (along(A).at(-1) - w) / 2 - 0.2, (along(A).at(-1) + w) / 2 + 0.6), 0.34); s.wall(r, y - 0.3, y - 0.18, DARK, {}); s.strip(r, offs(r, -0.3), y - 0.18, true, DARK, {}); }
+  // ---- sign along the crown, two lines
+  { const A = arcOf(S, 80), O = offs(A, 0.42), LO = along(O).at(-1), LA = along(A).at(-1);
+    for (const [txt, em, y, gap] of [['INTERACTIVE 3D TOUR', 2.02, 86.05, 0.05], ['RAUL CIOLEA', 1.24, 84.05, 0.2]]) {
+      const adv = (c) => (c === ' ' ? 0.34 + gap : glyphs[c][0] + gap) * em; let w = -gap * em; for (const c of txt) w += adv(c); let u = (LO - w) / 2;
+      for (const c of txt) { if (c !== ' ') { const P = at(O, u), Q = at(O, u + glyphs[c][0] * em), d = dir(P, Q), n = right(d); glyph(s, glyphs[c][1], (q, dep = 0) => { const e = add(add(P, d, q[0] * em), n, dep); return [e[0], y + q[1] * em, -e[1]]; }, [n[0], 0, -n[1]], 0.16); } u += adv(c); }
+      const r = offs(sub(A, (LA - w) / 2 - 0.3, (LA + w) / 2 + 0.3), 0.34); s.wall(r, y - 0.2, y - 0.12, DARK, {}); s.strip(r, offs(r, -0.3), y - 0.12, true, DARK, {}); } }
   roof(s); podium(s, led, v); return s;
 }
 // extruded letter; contours come from the font, y up, clockwise outside
@@ -110,13 +115,13 @@ export const SPOD = [[21.4, 60.1], [26.2, 57.1], [26.5, 55], [26.5, 52.9], [26.3
 function podium(s, led, v) {
   const GL = (P, y0, y1, id, kind = 6) => { const L = along(P); for (let k = 0; k < P.length - 1; k++) s.quad([P[k][0], y0, -P[k][1]], [P[k + 1][0], y0, -P[k + 1][1]], [P[k + 1][0], y1, -P[k + 1][1]], [P[k][0], y1, -P[k][1]], [255, 255, 255], { ao: [0.7, 0.7, 0.5, 0.5], uv: [[L[k], y0], [L[k + 1], y0], [L[k + 1], y1], [L[k], y1]], m: Z(K.glass, id, 0, kind) }); };
   const front = SPOD.slice(4, 10), dense = arc3(front[0], front[2], front[5], 24), side = SPOD.slice(9);
-  // south podium: lawn roof with a medallion, solid upper band, glazed storeys behind raking fins
+  // south podium: planted roof, solid upper band, glazed storeys behind raking fins
   const roofRing = [...SPOD.slice(0, 4), ...dense, ...SPOD.slice(10), ...arcOf(S, 24).reverse().slice(1)]; s.flat(roofRing, BASE - 0.35, true, [70, 118, 52], { m: Z(K.lawn) });
   s.parapet([...SPOD.slice(0, 4), ...dense, ...SPOD.slice(10)], 11.2, BASE + 0.25, 0.42, BEIGE, { m: Z(K.panel, 15, 20), yi: BASE - 0.4, cap: [204, 198, 186] }); const B = [...SPOD.slice(0, 4), ...dense, ...SPOD.slice(10)], In = offs(B, -0.9); s.strip(B, In, 11.2, false, [120, 114, 104], { ao0: 0.5, ao1: 0.15 }); GL(In, 0.2, 11.2, 240); s.wall(offs(In, 0.06), 5.0, 5.5, BEIGE2, { ao0: 0.5, ao1: 0.5 });
   const L = along(dense).at(-1); for (let i = 0; i <= 11; i++) { const p = at(dense, (L * i) / 11), q = at(dense, Math.min(L, (L * i) / 11 + 0.1)), d = i === 11 ? dir(at(dense, L - 0.1), p) : dir(p, q), n = right(d); s.prism([add(add(p, d, -0.16), n, -0.9), add(add(p, d, 0.16), n, -0.9), add(add(p, d, 0.16), n, 0.25), add(add(p, d, -0.16), n, 0.25)].reverse().reverse(), 0, 11.6, BEIGE, { ao0: 0.8 }); if (i % 2 === 0) v(add(p, n, 0.24), n, 5.8, 14.8); }
   led(offs(dense, 0.05), BASE + 0.18, BASE + 0.25);
-  // medallion on the lawn
-  { const c = [34.9, 62.9], N = 40, r = (R, y, col, m) => s.flat([...Array(N).keys()].map((i) => [c[0] + Math.cos((i / N) * 6.28318) * R, c[1] + Math.sin((i / N) * 6.28318) * R]), y, true, col, { m }); r(2.3, BASE - 0.3, [236, 236, 232], Z(0)); r(1.95, BASE - 0.28, [70, 118, 52], Z(K.lawn)); glyph(s, glyphs.G[1], (q) => { const x = q[0] * 3 - 1.24, y = q[1] * 3 - 1.05; return [c[0] + x * 0.94 - y * -0.34, BASE - 0.25, -(c[1] + x * 0.34 + y * 0.94)]; }, [0, 1, 0]); }
+  // gravel between the planting and the parapet
+  for (const [a, b] of [[-0.40, -1.45], [-1.45, -0.40]]) s.strip(offs(B, a), offs(B, b), BASE - 0.31, true, [176, 170, 158], { m: Z(K.matte, 1) }); /* drawn from both sides: in the sharp corner the inner line crosses itself */ { const T = arcOf(S, 24); s.strip(T, offs(T, 1.05), BASE - 0.32, true, [176, 170, 158], { m: Z(K.matte, 1) }); }
   // entrance canopy over the drive
   const C = [[26.3, 51.7], [32.2, 44], [37.3, 46.5], [41.1, 48.1], [45.6, 49.6], [49.2, 50.3], [48.7, 60.1]], cf = arc3(C[1], C[3], C[5], 18), rim = [C[0], ...cf, C[6]]; s.wall(rim, 5.1, 6.35, [206, 200, 188], { m: Z(K.panel, 20), ao0: 0.9 }); s.flat([...rim, ...dense.slice(1, -1).reverse()], 6.3, true, [168, 164, 156], { m: Z(K.matte, 1) }); s.flat([...rim, ...dense.slice(1, -1).reverse()], 5.1, false, [214, 206, 190], { m: Z(K.lamp, 4), ao: 0.7 }); led(offs(cf, 0.05), 5.1, 5.18);
   for (const t of [0.04, 0.35, 0.66, 0.96]) { const p = at(offs(cf, -1.4), along(offs(cf, -1.4)).at(-1) * t); s.cyl(p[0], 0, -p[1], 0.38, 0.38, 5.15, [198, 192, 180], 14, { ao0: 0.6 }); }

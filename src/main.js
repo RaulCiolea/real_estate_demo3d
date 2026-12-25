@@ -4,13 +4,13 @@ import { Tour, TOP } from './tour.js';
 import { FLOOR0 } from './tower.js';
 import { Ui } from './ui.js';
 import { site } from './site.js';
-import { glass } from './glass.js';
 import { byId } from './data.js';
 import { url } from './assets.js';
+import { meter } from './meter.js';
 import { t, language, setLanguage, onLanguage } from './i18n.js';
 
 const $ = (s) => document.querySelector(s), body = document.body, canvas = $('#gl'), Q = new URLSearchParams(location.search), H = new URLSearchParams(location.hash.slice(1));
-const media = (q) => matchMedia(q), coarse = media('(pointer: coarse)').matches, calm = media('(prefers-reduced-motion: reduce)').matches, tall = media('(max-aspect-ratio: 1/1)'), TEST = Q.has('test');
+const media = (q) => matchMedia(q), coarse = media('(pointer: coarse)').matches, calm = media('(prefers-reduced-motion: reduce)').matches, tall = media('(max-aspect-ratio: 1/1)'), LIVE = Q.get('test') === 'live', TEST = Q.has('test') && !LIVE; // ?test: time moves only when a test says so; ?test=live: everything as usual, but open to a test
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), load = $('.hero-load');
 
 // ---------- words
@@ -21,37 +21,55 @@ $('.lang').addEventListener('click', () => setLanguage(language() === 'ro' ? 'en
 const probe = () => { const g = document.createElement('canvas').getContext('webgl2'); if (!g) return null; const o = { tex: g.getParameter(g.MAX_TEXTURE_SIZE) }; g.getExtension('WEBGL_lose_context')?.loseContext(); return o; };
 const gpu = probe(), hi = Q.get('q') === 'hi' || (Q.get('q') !== 'lo' && !coarse && (navigator.deviceMemory || 8) >= 4 && (gpu?.tex || 0) >= 8192);
 let E, T, ui, view = 'site', dead = '';
-const page = site({ tall, open: (what, o) => open(what, o), floor: (f) => T?.setFloor(f) });
-const fail = (k) => { dead = k; load.textContent = t(k); body.classList.add('flat'); const im = new Image(); im.className = 'still'; im.alt = ''; im.src = url('stills/tower.webp'); canvas.after(im); if (view === 'tour') close(); };
+const page = site({ tall, calm, open: (what, o) => open(what, o), floor: (f) => T?.setFloor(f) });
+const fail = (k) => { dead = k; load.textContent = t(k); body.classList.add('flat'); const im = new Image(); im.className = 'still'; im.alt = ''; im.src = url('photos/living_1.webp'); canvas.after(im); if (view === 'tour') close(); };
 
-// ---------- size: the sharpness follows what the graphics card can keep up with
-const MAX = Math.min(devicePixelRatio || 1, hi ? 2 : 1.8); const START = Math.min(MAX, hi ? 2 : 1.5, Math.max(1, Math.sqrt(3.6e6 / Math.max(1, innerWidth * innerHeight)))); // a full Retina picture is more than most laptops can redraw sixty times a second
-let dpr = START, top = MAX, rose = 0, gaps = [], prev = 0, calmDown = 0;
-const fit = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (w && h) { T.resize(w, h, dpr); T.wake(6); if (!TEST) T.frame(performance.now()); } };
-function adapt(now, drew) { // called after every frame; only frames that follow each other closely count
-  const gap = now - prev; prev = now; if (!drew || !T.hot || document.hidden) { gaps.length = 0; return; } if (gap > 400) return; gaps.push(gap); if (gaps.length < 30) return; const s = [...gaps].sort((a, b) => a - b), m = s[15], q = s[23]; gaps.length = 0; if (now < calmDown) return; // m: the usual frame, q: one in five takes longer than this
-  const next = m > 26 ? Math.max(0.6, dpr * (m > 45 ? 0.72 : 0.85)) : q > 26 ? Math.min(dpr, Math.max(1, dpr * 0.88)) : m < 14 && q < 18 && dpr < top ? Math.min(top, dpr * 1.12) : dpr;
-  if (Math.abs(next - dpr) > 0.04) { const up = next > dpr; if (up) rose = now; else { if (now - rose < 20000) top = next; /* that was one step too many: do not try it again */ body.classList.remove('lens'); } calmDown = now + (up ? 9000 : 1500); dpr = next; fit(); }
+// ---------- size: the canvas keeps its sharpness, the scene is drawn with a share k of it, and k follows what the graphics card can keep up with
+// Page, rooms, outside and plan cost the card different amounts, so each kind of place keeps its own state. Indoors a laptop starts with the lighter picture (E.thrift)
+const MAX = Math.min(devicePixelRatio || 1, hi ? 2 : 1.8), share = (x) => Math.min(1, x / MAX), START = share(hi ? 1.6 : 1.4), LOW = share(hi ? 1 : 0.85), LEAST = share(0.7), kinds = {};
+const pace = (kind) => kinds[kind] ||= { kind, k: TEST ? 1 : START, thrift: !TEST && hi && kind === 'in', least: LOW, half: false, good: 0, slow: 0, vain: 0, before: 0, patience: 6, raised: -1e9, again: 0, delay: 20000, kept: 0, later: 0, pause: 30000 }; let s = pace('page'), gaps = [], prev = 0, flow = false, count = null;
+const fit = () => { const w = canvas.clientWidth, h = canvas.clientHeight; if (w && h) { T.hero.text = $('.hero-text').offsetHeight; T.resize(w, h, MAX, s.k); T.wake(6); if (!TEST) T.frame(performance.now()); } };
+// Called after every frame; only frames that follow each other closely count. When they come too late, in this order: less sharp, down to one pixel of the page; indoors the city behind
+// the windows as a picture while the camera moves; less sharp still, but only in motion; and at last an even 30 instead of an uneven 45. Each step is taken back when there is room again
+function adapt(now, drew) {
+  const kind = view === 'site' ? 'page' : T.S.mode === 'plan' ? 'plan' : E.isIn ? 'in' : 'out', set = (k) => { s.k = k; E.sharp(k); T.wake(2); }; if (kind !== s.kind) { s = pace(kind); s.slow = s.vain = s.before = s.good = 0; E.thrift = s.thrift; if (E.k !== s.k) set(s.k); gaps.length = 0; }
+  const gap = now - prev, on = drew && T.hot && !document.hidden, first = !flow; if (drew) prev = now; flow = on; if (!on || first || gap > 1500) { gaps.length = 0; return; } /* the time since the last movement is no slow picture */
+  if (gaps.push(gap) < 20 && (gaps.length < 4 || gaps.reduce((a, b) => a + b, 0) < 900)) return;
+  const mean = gaps.reduce((a, b) => a + b, 0) / gaps.length, worst = Math.max(...gaps), due = s.half ? 33.4 : 16.7; gaps.length = 0; T.easy = !s.half && mean < 17.6;
+  if (mean > due * 1.1) { // two late pictures in twenty are too many
+    s.good = 0; s.slow++; if (now - s.raised < 2500) s.patience = Math.min(64, s.patience * 2); s.vain = s.before && mean > s.before * 0.95 ? s.vain + 1 : 0; s.before = mean;
+    if (s.k > s.least + 0.01 && s.vain < 3) return set(Math.max(s.least, s.k * clamp(Math.sqrt((due * 0.95) / mean), 0.75, 0.93)));
+    if (s.slow < 3 || part < 1) return; s.slow = s.vain = s.before = 0; // one stumble, or the work of loading, is no reason for the bigger steps
+    if (hi && kind === 'in' && !s.thrift) { s.thrift = E.thrift = true; s.later = now + s.pause; s.pause *= 3; } else if (s.least > LEAST) s.least = LEAST; else if (!s.half) { s.half = true; s.again = now + s.delay; s.delay *= 2; if (s.kept > s.k) set(s.kept); }
+  } else {
+    s.before = s.vain = s.kept = s.slow = 0; s.good = mean < due * 1.05 && worst < due * 1.7 ? s.good + 1 : 0;
+    if (s.half && s.good && now > s.again) { s.half = false; s.good = 0; s.slow = 2; s.kept = s.k; if (s.k > s.least) set(s.least); } // what was in the way may be over: one short look at the full rate, each time after a longer wait
+    else if (s.good < s.patience) return; else if (s.k < (kind === 'page' ? START : 1)) { s.good = 0; s.raised = now; set(Math.min(1, s.k * 1.08)); }
+    else if (s.thrift && !s.half && now > s.later) { s.good = 0; s.raised = now; s.thrift = E.thrift = false; }
+  }
 }
 
 // ---------- loading: first the tower, then the city and the apartment
-let part = 0, ready = null, asked = false; const STEPS = 62, wait = (on) => ui.wait(on ? part : null);
-function progress(n = 1) { part = Math.min(0.99, part + n / STEPS); if (view === 'site') load.textContent = t('load', Math.round(part * 100)); else if (asked) wait(true); if (E.city.alone) { E.city.U.rise.value = part < 0.99 ? 6 + part * 72 : 1e4; T.wake(2); } }
-const all = () => ready ||= (async () => { progress(0.5); await E.loadAll((n) => progress(n)); E.setLight(T.S.n, true); T.studio(); await E.warm(); part = 1; E.city.U.rise.value = 1e4; load.textContent = ''; T.wake(3); })();
+let part = 0, ready = null, asked = false; const STEPS = 38, /* 35 files and buildings, the rest is for the graphics card */ wait = (on) => ui.wait(on ? part : null);
+function progress(n = 1) { part = Math.min(0.99, part + n / STEPS); if (view === 'site') load.textContent = t('load', Math.round(part * 100)); else if (asked) wait(true); if (E.city.alone) lines(part < 0.99 ? 6 + part * 72 : 1e4); }
+// the lines of the tower light up floor by floor while the apartment loads; the line of the eighteenth floor then runs on over the page
+const lines = (h) => { E.city.U.rise.value = h; if (E.city.alone && !T.rev) E.setStudio(0); if (h > 61) body.classList.add('drawn'); T.wake(2); };
+const all = () => ready ||= (async () => { progress(0.5); await E.loadAll((n) => progress(n)); E.setLight(T.S.n, true); T.studio(); await E.warm(); await E.rehearse(); await T.prepare(); part = 1; lines(1e4); load.textContent = ''; T.wake(3); })();
 const lowData = () => { const c = navigator.connection; return !!c && (c.saveData || /2g|3g/.test(c.effectiveType || '')); };
 
 // ---------- into the tour and back
 let from = null, opening = false;
-const still = (on) => { for (const e of [$('#site'), $('.hero-front')]) e.inert = on; $('#ui').inert = !on; };
+const still = (on) => { for (const e of [$('#site'), $('.bar')]) e.inert = on; $('#ui').inert = !on; };
 async function open(what, { n, jump } = {}) {
   if (opening) return; if (dead) return scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); // the reason stands under the title
   opening = true; from = document.activeElement; const el = $('.pick input'); if (what !== 'film' || scrollY > innerHeight) T.setFloor(jump ? T.S.floor : +el.value);
   view = body.dataset.view = 'tour'; still(true); $('.lang').blur(); canvas.focus({ preventScroll: true }); try { if (!history.state?.tour) history.pushState({ tour: 1 }, ''); } catch { /* sandboxed page */ }
   if (part < 1) { asked = true; wait(true); try { await all(); } catch (e) { return broken(e); } asked = false; wait(false); }
-  if (view !== 'tour') { opening = false; return; } if (n !== undefined) T.setLight(n, true); setTimeout(() => { if (view === 'tour') body.classList.add('in'); }, 900); opening = false; if (jump) { body.classList.add('in'); T.jump(what); } else T.start(what);
+  await T.out; /* the visit before this one may still be closing */ if (n !== undefined && Math.abs(n - T.S.n) > 0.001) T.setLight(n, true); if (!jump) await T.prepare(); // for another hour or floor the reflections are taken before the flight, not during it
+  if (view !== 'tour') { opening = false; return; } setTimeout(() => { if (view === 'tour') body.classList.add('in'); }, 900); opening = false; if (jump) { body.classList.add('in'); T.jump(what); } else T.start(what);
 }
 async function close() {
-  if (view === 'site') return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); ui.sheet(null); ui.hint(null); wait(false); body.classList.remove('in', 'drag', 'point'); const p = dead ? null : T.leave(); view = 'gone'; setTimeout(() => { view = body.dataset.view = 'site'; still(false); page.level(T ? T.S.floor : 18); (from?.isConnected ? from : canvas).focus?.({ preventScroll: true }); }, calm || !p ? 0 : 300); await p;
+  if (view !== 'tour') return; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); ui.sheet(null); ui.hint(null); wait(false); body.classList.remove('in', 'drag', 'point'); const p = dead ? null : T.leave(); view = 'gone'; setTimeout(() => { view = body.dataset.view = 'site'; still(false); page.level(T ? T.S.floor : 18); (from?.isConnected ? from : canvas).focus?.({ preventScroll: true }); }, calm || !p ? 0 : 300); await p;
 }
 const leave = () => { if (history.state?.tour) history.back(); else close(); };
 addEventListener('popstate', () => { if (view === 'tour' && !history.state?.tour) close(); });
@@ -64,18 +82,19 @@ const target = () => (byId[H.get('camera')] ? H.get('camera') : H.has('plan') ? 
 // ---------- start
 async function start() {
   if (!gpu) { fail('noGl'); setLanguage(saved || 'ro'); return; }
-  E = new Engine(canvas, { hi }); E.spread = !TEST; T = new Tour(E, canvas, { coarse, calm, test: TEST }); ui = new Ui(T, { leave, coarse }); if (saved === 'en') setLanguage('en'); else ui.words();
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail('lost'); }); T.on('state', link); T.on('light', link); T.on('mode', () => { E.live = hi || !/^(living|kitchen|hall|bed|bath)/.test(T.S.room); }); T.on('room', (r) => { E.live = hi || r.startsWith('balcony'); });
+  E = new Engine(canvas, { hi }); E.low = LOW; E.whole = E.city.whole = TEST; if (Q.has('fps')) count = meter(E, () => ({ k: s.k, dpr: MAX, half: s.half, thrift: s.thrift })); T = new Tour(E, canvas, { coarse, calm, test: TEST }); ui = new Ui(T, { leave, coarse }); if (saved === 'en') setLanguage('en'); else ui.words();
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); fail('lost'); }); T.on('state', link); T.on('light', link);
+  { const s = $('.hero').style; let old = ''; T.on('hero', ([x, y, rest]) => { const top = canvas.offsetTop, v = [x - $('.hero-line').offsetLeft, y + top, rest + top].map((q) => q.toFixed(1) + 'px'); if (v.join() === old) return; old = v.join(); s.setProperty('--lx', v[0]); s.setProperty('--ly', v[1]); s.setProperty('--hy', v[2]); }); } T.on('mode', () => { E.live = hi || !/^(living|kitchen|hall|bed|bath)/.test(T.S.room); }); T.on('room', (r) => { E.live = hi || r.startsWith('balcony'); });
   const f = parseInt(H.get('etaj')), n = H.has('ora') ? clamp(+H.get('ora') / 100 || 0, 0, 1) : 0.58, to = target(); T.S.floor = clamp(f || 18, FLOOR0, TOP); page.level(T.S.floor); ui.floor();
   new ResizeObserver(fit).observe(canvas); fit(); addEventListener('pointermove', (e) => { if (view === 'site' && e.pointerType === 'mouse') { T.hero.gx = (e.clientX / innerWidth) * 2 - 1; T.hero.gy = 1 - (e.clientY / innerHeight) * 2; } }, { passive: true });
   if (to || H.has('tur')) { view = body.dataset.view = 'tour'; still(true); body.classList.add('in'); }
-  try { await E.loadTower(); } catch (e) { return broken(e); } E.setFloor(T.S.floor); E.setLight(0.58, true); T.studio(); E.city.U.rise.value = 6; T.heroOn = true; body.classList.add('lit'); T.wake(6); if (!TEST) requestAnimationFrame(loop);
+  try { await E.loadTower(); } catch (e) { return broken(e); } E.setFloor(T.S.floor); E.setLight(0.58, true); E.city.U.rise.value = 6; T.studio(); T.heroOn = true; body.classList.add('lit'); T.wake(6); if (!TEST) requestAnimationFrame(loop);
   if (to || H.has('tur')) { view = 'site'; return open(to || 'film', { n, jump: !!to }); }
-  if (Q.has('wait') || (coarse && lowData())) { load.textContent = ''; return; } setTimeout(() => all().catch(broken), 60);
+  if (Q.has('wait') || (coarse && lowData())) { load.textContent = ''; return lines(1e4); } setTimeout(() => all().catch(broken), 60);
 }
 function loop(now) {
-  if (dead) return; requestAnimationFrame(loop); if (view === 'site' && scrollY > innerHeight * 1.02) { prev = now; return; } adapt(now, T.frame(now));
+  if (dead) return; requestAnimationFrame(loop); if (s.half && now - prev < 24) return; if (view === 'site' && scrollY > innerHeight * 1.02 && !T.anims.size) { prev = now; return; } const drew = T.frame(now); adapt(now, drew); count?.tick(now, drew);
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b && !b.closest('#ui')) open(b.dataset.go); });
-glass($('.dock')); start();
-if (TEST) window.tur = { get E() { return E; }, get T() { return T; }, get ui() { return ui; }, get ready() { return part === 1; }, get view() { return view; }, open, close, async adv(ms, draw = true) { T.paint = false; for (let k = 0; k < ms; k += 40) { T.vt += 40; T.frame(T.vt); for (let i = 0; i < 5; i++) await 0; } if (draw) this.pic(); }, pic() { E.w = T.S.mode === 'site' || !T.inApt ? 0 : E.w; let n = 0; while (E.apt.dirty?.size && T.S.mode !== 'site' && (T.inApt || T.S.mode === 'plan') && n++ < 12) T.draw(); T.draw(); E.r.getContext().finish(); } };
+start();
+if (TEST || LIVE) window.tur = { get E() { return E; }, get T() { return T; }, get ui() { return ui; }, get ready() { return part === 1; }, get view() { return view; }, get k() { return s.k; }, get pace() { return s; }, get count() { return count; }, open, close, async adv(ms, draw = true) { T.paint = false; for (let k = 0; k < ms; k += 40) { T.vt += 40; T.frame(T.vt); for (let i = 0; i < 5; i++) await 0; } if (draw) this.pic(); }, pic() { E.w = T.S.mode === 'site' || !T.inApt ? 0 : E.w; let n = 0; while (E.apt.dirty?.size && T.S.mode !== 'site' && (T.inApt || T.S.mode === 'plan') && n++ < 12) T.draw(); T.draw(); E.r.getContext().finish(); } };
