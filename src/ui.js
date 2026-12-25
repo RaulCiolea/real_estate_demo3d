@@ -30,7 +30,7 @@ export class Ui {
   // ---------- what the tour tells us
   listen() {
     const T = this.T, el = this.el;
-    T.on('mode', (m) => { el.dataset.mode = m; if (this.hk && this.hk !== m) this.hint(null); $('.u-end').hidden = true; $('.u-cmp').hidden = m !== 'compare'; for (const b of $$('.d-modes [data-go]')) b.setAttribute('aria-pressed', { walk: 'apartment', compare: 'apartment' }[m] === b.dataset.go || m === b.dataset.go); if (m === 'site' || m === 'compare') this.sheet(null); this.here(); if (m !== 'film') { this.hello(''); el.dataset.film = T.film ? 'held' : ''; } this.title(); if (m === 'tower' || m === 'city' || m === 'plan') this.hint(m); });
+    T.on('mode', (m) => { el.dataset.mode = m; if (this.hk && this.hk !== m) this.hint(null); $('.u-end').hidden = true; $('.u-cmp').hidden = m !== 'compare'; for (const b of $$('.d-modes [data-go]')) b.setAttribute('aria-pressed', { walk: 'apartment', compare: 'apartment' }[m] === b.dataset.go || m === b.dataset.go); $('.d-tabs [data-do="plan"]').setAttribute('aria-pressed', m === 'plan'); if (m === 'site' || m === 'compare') this.sheet(null); this.here(); if (m !== 'film') { this.hello(''); el.dataset.film = T.film ? 'held' : ''; } this.title(); if (m === 'tower' || m === 'city' || m === 'plan') this.hint(m); });
     T.on('state', () => { el.classList.toggle('busy', !!T.S.busy); this.title(); if (T.S.mode === 'compare') this.compare(); });
     T.on('room', () => { this.title(); this.here(); for (const e of $$('.u-map .r')) e.classList.toggle('on', e.dataset.go === T.S.room); });
     T.on('arrive', () => { if (T.S.mode === 'walk') this.hint('walk'); });
@@ -84,7 +84,7 @@ export class Ui {
       if (k === 'floor') e.innerHTML = `<div class="fl">${Array.from({ length: 17 }, (_, i) => `<button type="button" data-floor="${i + 4}" aria-pressed="${i + 4 === S.floor}">${i + 4}</button>`).join('')}</div><p>${t('floorOf', S.floor, metres(S.floor))}</p>`;
       else if (k === 'rooms') e.innerHTML = `<div class="ls">${ROOMS.map((q) => li(q.id, t(q.id), q.id === 'kitchen' ? t('withLiving') : num(q.area) + ' m²', S.mode === 'walk' && S.room === q.id)).join('')}${['tower', 'city', 'plan'].map((v) => li(v, t(v), '', S.mode === v)).join('')}</div>`;
       else if (k === 'light') e.innerHTML = `<div class="three">${HOURS.map((h, i) => `<button type="button" data-n="${STOPS[i]}" aria-pressed="${Math.abs(S.n - STOPS[i]) < 0.02}">${t(h)}</button>`).join('')}</div>`;
-      else e.innerHTML = `<div class="ls"><button type="button" class="w" data-do="refs">${t('refsLong')}</button><button type="button" data-do="help">${t('how')}</button><button type="button" data-do="lang">${language() === 'ro' ? 'English' : 'Română'}</button>${document.fullscreenEnabled ? `<button type="button" class="w" data-do="full">${t(document.fullscreenElement ? 'unfull' : 'full')}</button>` : ''}<button type="button" class="w" data-do="leave">${t('home')}</button></div>`;
+      else e.innerHTML = `<div class="ls"><button type="button" class="w" data-do="refs">${t('refsLong')}</button><button type="button" class="w" data-sheet="floor">${t('floor', S.floor)}</button><button type="button" data-do="help">${t('how')}</button><button type="button" data-do="lang">${language() === 'ro' ? 'English' : 'Română'}</button>${document.fullscreenEnabled ? `<button type="button" class="w" data-do="full">${t(document.fullscreenElement ? 'unfull' : 'full')}</button>` : ''}<button type="button" class="w" data-do="leave">${t('home')}</button></div>`;
       e.hidden = false;
     }
     this.el.classList.toggle('sheeted', !!this.open); $$('.d-tabs [data-sheet]').forEach((b) => b.setAttribute('aria-expanded', b.dataset.sheet === this.open)); $('.d-floor .now').setAttribute('aria-expanded', this.open === 'floor');
@@ -94,7 +94,7 @@ export class Ui {
   go(what) { const T = this.T; this.sheet(null); $('.u-end').hidden = true; if (what === 'apartment') { if (T.S.mode === 'walk') return; if (T.S.mode === 'compare') return T.endCompare(); what = T.S.room || 'living'; } if (what === 'film') return T.play(true); T.endCompare(); return T.start(what); }
   play() { const T = this.T; this.sheet(null); if (T.S.mode === 'film' && !T.film.held) T.hold(); else T.play(); }
   do(k) {
-    const T = this.T; if (k === 'leave') return T.S.mode === 'compare' ? T.endCompare() : this.leave(); if (k === 'play') return this.play(); if (k === 'next') return T.skip(); if (k === 'less' || k === 'more') return T.setFloor(T.S.floor + (k === 'more' ? 1 : -1)); if (k === 'floors') return this.sheet('floor'); if (k === 'refs') { this.sheet(null); return this.refs(); }
+    const T = this.T; if (k === 'leave') return T.S.mode === 'compare' ? T.endCompare() : this.leave(); if (k === 'play') return this.play(); if (k === 'next') return T.skip(); if (k === 'less' || k === 'more') return T.setFloor(T.S.floor + (k === 'more' ? 1 : -1)); if (k === 'floors') return this.sheet('floor'); if (k === 'plan') return this.go(T.S.mode === 'plan' ? 'apartment' : 'plan'); if (k === 'out') return this.go(T.S.mode === 'tower' || T.S.mode === 'city' ? 'apartment' : 'tower'); if (k === 'refs') { this.sheet(null); return this.refs(); }
     if (k === 'help') { this.sheet(null); if (T.S.mode === 'film') T.hold(); return this.how.showModal(); } if (k === 'lang') return setLanguage(language() === 'ro' ? 'en' : 'ro'); if (k === 'full') { this.sheet(null); return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
   }
   input() {
@@ -110,7 +110,7 @@ export class Ui {
     const inside = () => body.dataset.view === 'tour' && !this.how.open;
     addEventListener('keydown', (e) => {
       if (!inside() || e.ctrlKey || e.metaKey || e.altKey) return; const f = e.target, slider = f.tagName === 'INPUT', press = f.tagName === 'BUTTON'; if (e.code === 'Escape') { e.preventDefault(); if (this.open) this.sheet(null); else if (T.S.mode === 'compare') T.endCompare(); else this.leave(); return; }
-      if (e.repeat) { if (/^(Key[WASDQE]|Arrow)/.test(e.code) && !slider) e.preventDefault(); return; } if (e.code === 'Space' && !press) { e.preventDefault(); return this.play(); } if (e.code === 'KeyM') return this.go(T.S.mode === 'plan' ? 'apartment' : 'plan'); if (e.code === 'KeyF') return this.do('full'); if (e.code === 'KeyL') { const i = STOPS.findIndex((v) => Math.abs(v - T.S.n) < 0.02); return T.lightTo(STOPS[(i + 1) % 3]); }
+      if (e.repeat) { if (/^(Key[WASDQE]|Arrow)/.test(e.code) && !slider) e.preventDefault(); return; } if (e.code === 'Space' && !press) { e.preventDefault(); return this.play(); } if (e.code === 'KeyM') return this.do('plan'); if (e.code === 'KeyF') return this.do('full'); if (e.code === 'KeyL') { const i = STOPS.findIndex((v) => Math.abs(v - T.S.n) < 0.02); return T.lightTo(STOPS[(i + 1) % 3]); }
       if (!slider && T.press(e.code, true)) e.preventDefault();
     });
     addEventListener('keyup', (e) => T.press(e.code, false)); addEventListener('blur', () => { T.keysDown.clear(); T.joystick(0, 0); });

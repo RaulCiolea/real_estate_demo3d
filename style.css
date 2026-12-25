@@ -211,6 +211,9 @@ dialog::backdrop { background: rgba(0, 0, 0, .72); }
 .t-act :is(.word, .shut) { min-height: 44px; padding: 0 14px; white-space: nowrap; }
 .t-act .shut { display: flex; align-items: center; gap: 8px; margin-right: -10px; font-size: 16px; }
 .q { display: grid; place-items: center; width: 44px; height: 44px; flex: none; }
+.t-act .out { display: none; } /* phones: out to the tower and back in; a laptop has the same in the bar below */
+.out .lit { stroke: var(--gold); }
+#ui:is([data-mode='tower'], [data-mode='city']) .out .o, #ui:not([data-mode='tower'], [data-mode='city']) .out .i { display: none; }
 .u-shots { display: none; flex: 1; min-width: 0; gap: 4px; overflow-x: auto; scrollbar-width: none; }
 .u-shots button { flex: none; min-height: 44px; padding: 0 12px; color: var(--dim); white-space: nowrap; }
 [data-mode='compare'] .u-shots { display: flex; margin-left: -12px; }
@@ -252,6 +255,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .72); }
 .u-hello.on { opacity: 1; }
 .u-hint { position: absolute; left: 50%; bottom: 16px; max-width: calc(100% - 32px); padding: 10px 16px; background: #000; transform: translate(-50%, 8px); opacity: 0; transition: opacity .2s, transform .2s var(--out); text-align: center; text-wrap: balance; }
 .u-hint.on { opacity: 1; transform: translate(-50%, 0); }
+
 
 .u-cmp .frame { position: absolute; overflow: hidden; --x: 50%; box-shadow: 0 0 0 200vmax #000; } /* only the frame of the picture is compared, everything around it is black */
 .u-cmp .pic { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--x)) 0 0); }
@@ -389,6 +393,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .72); }
   .u-title p { font-size: 14px; line-height: 1.3; }
   .t-act { margin-left: 8px; }
   .t-act :is(.word, .q) { display: none; }
+  #ui:not([data-mode='film'], [data-mode='compare']) .t-act .out { display: block; min-width: 60px; min-height: 52px; font-size: 14px; line-height: 1.2; }
+  .out > span { display: grid; justify-items: center; gap: 3px; }
   .t-act .shut { margin: 0; padding: 0 12px; }
   .t-act .shut span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #ui .t-act .shut svg { width: 24px; height: 24px; }
@@ -397,6 +403,7 @@ dialog::backdrop { background: rgba(0, 0, 0, .72); }
   .d-tabs { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; }
   .d-tabs button { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 60px; font-size: 14px; line-height: 1.2; }
   .d-tabs [aria-expanded='true'] { color: var(--gold); }
+  #ui .d-tabs [aria-pressed='true'] { color: var(--gold); text-decoration: none; }
   .sheet { left: 0; right: 0; bottom: var(--low); width: auto; max-height: calc(100dvh - var(--top) - var(--low) - 40px); overflow-y: auto; padding: 14px var(--m) 18px; border: 0; border-top: 1px solid var(--hair); }
   .fl { grid-template-columns: repeat(6, 1fr); }
   .fl button { min-height: 52px; font-size: 18px; }
@@ -444,6 +451,8 @@ dialog::backdrop { background: rgba(0, 0, 0, .72); }
   footer { grid-template-columns: 3fr 7fr; padding-top: 32px; }
   .fine { grid-template-columns: 1fr; }
   .t-act :is(.word, .q) { display: none; }
+  #ui:not([data-mode='film'], [data-mode='compare']) .t-act .out { display: block; min-height: 44px; padding: 0 14px; font-size: 15px; }
+  .out > span { display: flex; align-items: center; gap: 8px; }
   .u-title h2 { font-size: 18px; }
   .dock { padding: 0 var(--m) env(safe-area-inset-bottom); }
   .dock > :not(.d-tabs, .d-time) { display: none !important; }

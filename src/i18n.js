@@ -42,7 +42,7 @@ const PAGE = {
   ft3: 'Map data: OpenStreetMap contributors, through Overture Maps Foundation. Heights and façades of the neighbouring buildings are approximate.',
   ft4: 'Made by Raul-Cristian Ciolea.', ftCode: 'Source code',
   back: 'Close', tour: 'Guided tour', mTower: 'Tower', mApt: 'Apartment', mPlan: 'Plan', mCity: 'City', day: 'Day', sunset: 'Sunset', night: 'Night', refs: 'Reference',
-  dTour: 'Tour', dRooms: 'Rooms', dLight: 'Light', dFloor: 'Floor', dMore: 'Menu',
+  dTour: 'Tour', dRooms: 'Rooms', dLight: 'Light', dPlan: '3D plan', outside: 'Outside', inside: 'Inside', dMore: 'Menu',
   endHead: 'Stay as long as you like', endFree: 'Walk around freely', endAgain: 'Watch again', endPlan: 'See the plan', endBack: 'Back to the page',
   hHead: 'How you move', hLook: 'Look around', hLookV: 'drag with the mouse', hLookT: 'drag with a finger', hGo: 'Walk', hGoV: 'click the floor, or use W A S D and the arrow keys', hGoT: 'tap the floor, or hold the round control at the bottom left', hRoom: 'Change rooms', hRoomV: 'click a name in the picture or a room on the small plan', hRoomT: 'tap a name in the picture or pick one from the list of rooms', hTour: 'Guided tour', hTourV: 'space pauses it, dragging lets you look around', hTourT: 'it waits while you drag to look around', hDir: 'Direction of view', close: 'Got it', switchDir: 'Switch',
 };
