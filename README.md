@@ -40,6 +40,8 @@ The concept shows how a developer or an agency could present a property before a
 | City | Overture Maps, OpenStreetMap |
 | Website | HTML, CSS and JavaScript, without a framework |
 
+Source code available on request.
+
 ## Disclaimer
 
 This is an unofficial demo concept. The tower is modelled on a real building in University Square, but the project is not affiliated with the hotel that operates there, its brand or the owner of the building. The apartment is fictional and nothing shown here is an offer. The interior photos on the website were made with AI tools.
