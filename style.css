@@ -130,6 +130,12 @@ footer { display: grid; grid-template-columns: 5fr 7fr; gap: 32px clamp(24px, 4v
 .sign { font: 400 clamp(22px, 1.9vw, 30px)/1.35 var(--display); }
 .sign span { display: block; }
 .sign span + span { color: var(--dim); }
+
+/* at a foreign address: only the way to the original (src/home.js) */
+.away main { display: grid; align-content: center; justify-items: start; gap: 20px; min-height: 100svh; padding: 48px var(--m); }
+.away h1 { margin-top: 28px; font-size: var(--h2); line-height: 1.12; letter-spacing: -.012em; }
+.away p:not(.sign) { max-width: 44ch; color: var(--dim); }
+.away .btn { margin-top: 12px; text-decoration: none; }
 .fine { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 40px; font-size: 15px; line-height: 1.55; color: var(--dim); }
 .fine a { display: inline-block; padding: 4px 0; color: var(--ink); text-underline-offset: 4px; }
 
