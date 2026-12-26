@@ -7,6 +7,7 @@ import { City, aptMatrix } from './city.js';
 import { Apartment } from './apartment.js';
 import { Post } from './post.js';
 import { Pano } from './pano.js';
+import { Pictures } from './pictures.js';
 import { envAt, STUDIO } from './env.js';
 import { TERRACE_OUTSIDE } from './options.js';
 import { APT } from './tower.js';
@@ -22,7 +23,7 @@ export class Engine {
     const r = (this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, depth: false, stencil: false, powerPreference: 'high-performance' }));
     r.setOpaqueSort(this.order = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.object.userData.last || 0) - (b.object.userData.last || 0) || a.z - b.z || a.id - b.id); // what is near first, so that little is coloured twice
     r.toneMapping = THREE.NoToneMapping; r.autoClear = false; r.info.autoReset = false; r.setClearColor(0x000000, 0);
-    this.hi = hi; this.post = new Post(r, hi ? 4 : 2); this.city = new City(r, { hi }); this.apt = new Apartment(r, { hi }); this.pano = new Pano(r, hi);
+    this.hi = hi; this.pics = new Pictures(r, hi ? 1 << 20 : 1 << 19); const tier = { hi, pics: this.pics, pause: () => this.breathe(), gap: (gpu) => this.gap(gpu), work: (f, ms) => this.work(f, ms), make: (...a) => this.make(...a) }; this.post = new Post(r, hi ? 4 : 2); this.city = new City(r, tier); this.apt = new Apartment(r, tier); this.pano = new Pano(r, hi);
     this.cam = new THREE.PerspectiveCamera(40, 1, 1, 16000); this.camA = new THREE.PerspectiveCamera(); this.camC = new THREE.PerspectiveCamera();
     for (const c of [this.camA, this.camC]) { c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; }
     this.eye = 1; this.tone = [1, 1, 1]; this.floor = 0; this.M = new THREE.Matrix4(); this.Mi = new THREE.Matrix4(); this.w = 0; this.w2 = 0; this.reveal = 1; this.open = false; this.veil = 0; this.grow = 1; this.keeping = false; this.live = true; this.viewStale = true; this.rest = false; this.still = 0;
@@ -30,9 +31,12 @@ export class Engine {
     // the samples of the big target are brought together only once per frame, after the last thing drawn into it
     { const t = this.post.rt, n = t.samples; for (const s of [this.city.scene, this.gate, this.far, this.post.sc]) { s.onBeforeRender = () => { if (this.mute) t.samples = 0; }; s.onAfterRender = () => { t.samples = n; }; } }
   }
-  // w, h: size on the page; dpr: sharpness of the canvas; k: share of it that the scene is drawn with. All targets have the size of the canvas and only a part of them is used,
-  // so k may change from one frame to the next without anything being allocated
-  size(w, h, dpr, k = this.k) { this.W = w; this.H = h; const a = Math.max(2, Math.round(w * dpr)), b = Math.max(2, Math.round(h * dpr)); if (a !== this.fw || b !== this.fh) { this.fw = a; this.fh = b; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.post.size(a, b); this.sizeMirrors(); } this.cam.aspect = w / h; this.sharp(k); }
+  // w, h: size on the page; dpr: sharpness of the canvas; top: the share of it that the scene has at most; k: the share of that share it is drawn with. All targets have the size of the
+  // largest scene and only a part of them is used, so k may change from one frame to the next without anything being allocated
+  size(w, h, dpr, k = this.k, top = 1) {
+    this.W = w; this.H = h; const n = (v) => Math.max(2, Math.round(v)), a = n(w * dpr), b = n(h * dpr), c = n(a * top), d = n(b * top);
+    if (a !== this.cw || b !== this.ch || c !== this.fw || d !== this.fh) { this.cw = a; this.ch = b; this.fw = c; this.fh = d; this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); this.post.size(c, d); this.sizeMirrors(); } this.cam.aspect = w / h; this.sharp(k);
+  }
   sharp(k) { this.k = k; this.share(this.rest); }
   // a picture at rest is never less sharp than `low`, however little of it is drawn while the camera moves; full: nothing moves at all, so one picture with all pixels
   share(rest) { const k = this.full ? 1 : rest ? Math.max(this.k, this.low) : this.k, w = Math.max(2, Math.round(this.fw * k)), h = Math.max(2, Math.round(this.fh * k)); if (w === this.pw && h === this.ph && this.post.uw === w && this.post.uh === h) return; this.pw = w; this.ph = h; this.post.use(w, h); this.still = 0; }
@@ -79,29 +83,73 @@ export class Engine {
   }
 
   // ---- loading
-  loadTower() { return this.city.loadTower(); }
-  async loadAll(onP) {
-    await Promise.all([this.city.loadTown(onP), this.apt.load(onP)]);
-    for (const m of this.apt.meshes) if (m.userData.mat === 'mirror') this.mirror(m);
-    this.ready = true;
+  // the opening picture: the tower, two skies and a dozen programs
+  async loadTower() {
+    const C = this.city, P = this.post, q = P.q; await C.loadTower(); this.camera();
+    const jobs = [this.make(this.parts(C.scene), C.scene, this.camC), this.make([[C.body, C.dep], [C.floors, C.dep]], C.scene, C.casc[0].cam, C.casc[0].rt), this.make([[q, P.down], [q, P.up]], P.sc, P.cam, P.m[0]), this.make([[q, P.fin]], P.sc, P.cam, null)];
+    await this.pics.send([C.sky3.set, C.sky3.night, C.U.giT.value], this.gap(true)); await Promise.all(jobs);
+  }
+  // the city comes first: it is small, and two thirds of the page's film need nothing else
+  // town, home: called for every file that has arrived. Those of the apartment are asked for when the line is free again
+  async loadTown(town, home) { await this.city.loadTown(town, () => this.apt.fetch(home)); town(); await this.warm(this.city.scene, this.camC, Object.values(this.city.sky3)); town(); await this.rehearseTown(); }
+  async loadHome(n) {
+    await this.apt.build(); for (const m of this.apt.meshes) if (m.userData.mat === 'mirror') this.mirror(m);
+    this.ready = true; this.viewStale = true; this.part = 0; this.apt.setEnv(envAt(n)); this.aptN = n; await this.warm(this.apt.scene, this.camA); await this.rehearseHome();
   }
 
   // ---- state
-  // compiles the shaders and sends the textures to the graphics card in small steps, so that the first move does not stutter
-  async warm() {
-    const r = this.r, A = this.apt.scene, C = this.city.scene, rest = () => new Promise((k) => setTimeout(k, 0)), set = new Set(); this.camera(); r.setRenderTarget(this.post.rt); const make = r.extensions.has('KHR_parallel_shader_compile') ? 'compileAsync' : 'compile', jobs = [r[make](C, this.camC), r[make](A, this.camA)]; r.setRenderTarget(null);
-    for (const s of [A, C]) s.traverse((o) => { for (const m of [o.material].flat()) if (m) { for (const v of Object.values(m)) if (v?.isTexture && v.image) set.add(v); for (const u of Object.values(m.uniforms || {})) if (u?.value?.isTexture && u.value.image && !u.value.isRenderTargetTexture) set.add(u.value); } }); let t0 = performance.now();
-    for (const x of set) { r.initTexture(x); if (performance.now() - t0 > 10) { await rest(); t0 = performance.now(); } } await Promise.race([Promise.allSettled(jobs), new Promise((k) => setTimeout(k, 6000))]);
-    { const c = this.camA, t = this.post.rt; c.matrixWorld.makeRotationY(0.15).setPosition(-2.36, 1.6, 3.05); c.matrixWorldInverse.copy(c.matrixWorld).invert(); this.target(); t.scissor.set(0, 0, 1, 1); t.scissorTest = true; r.setRenderTarget(t); r.render(A, c); t.scissorTest = false; r.setRenderTarget(null); } // one pixel of the living room: the driver finishes its work before the camera gets there
+  // All of this goes on while the picture of the page may be moving. moving() and breathe() are told by the page how to give way: every step waits for the next picture, and a heavy one
+  // for a rest between two moves, though no longer than ms
+  moving() { return false; }
+  breathe() { return new Promise((k) => setTimeout(k, 0)); }
+  // the browser's next turn, sooner than a timer would bring it
+  soon() { if (!this.bell) { this.bell = new MessageChannel(); this.due = []; this.bell.port1.onmessage = () => { for (const k of this.due.splice(0)) k(); }; } return new Promise((k) => { this.due.push(k); this.bell.port2.postMessage(0); }); }
+  // a flag in the work of the graphics card, and the wait until it has got there
+  flag() { const g = this.r.getContext(), d = this.deaf; if (d) { if (g.getSyncParameter(d, g.SYNC_STATUS) !== g.SIGNALED) return null; g.deleteSync(d); this.deaf = null; } const s = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); return s; }
+  async reach(s, calm = false) {
+    if (!s) return; const g = this.r.getContext(), t = performance.now(); let ms = 0;
+    while (g.getSyncParameter(s, g.SYNC_STATUS) !== g.SIGNALED) { if ((ms = performance.now() - t) > 2000) { if (this.deaf) g.deleteSync(s); else this.deaf = s; return; } /* no answer: nobody waits for flags any more until this one has been reached, however late */ await (ms < 8 && !calm ? this.soon() : new Promise((k) => setTimeout(k, 3))); } g.deleteSync(s);
+  }
+  // Between light steps the browser gets its turn every few milliseconds. gpu: steps for the graphics card, which is never more than three of them behind; otherwise the script would have to
+  // wait for it in the middle of one
+  gap(gpu = false) { let t = performance.now(); const M = []; return async () => { if (gpu) { M.push(this.flag()); if (M.length > 3) await this.reach(M.shift()); } if (performance.now() - t < (this.moving() ? 2 : 5)) return; await this.breathe(); t = performance.now(); }; }
+  // A step that could be heavy. While the picture moves: if the step is likely to be felt (ms: the milliseconds to expect; otherwise the last three tell, script and graphics card together), it
+  // waits for a rest: the longer it is, the longer. It begins when the graphics card has nothing else to do and is over when the card is done with it, so that nothing piles up in front of the
+  // next picture. While the picture rests, or somebody waits for the tour, one step follows the other. A test that moves the time itself gets everything at once
+  async work(f, ms = 0) {
+    if (this.whole) return f(); const L = (this.steps ||= []), M = (this.behind ||= []);
+    if (!this.moving()) { await this.breathe(); f(); M.push(this.flag()); if (M.length > 2) await this.reach(M.shift()); return; }
+    const w = Math.max(ms, [...L].sort((a, b) => a - b)[1] || 0); await this.breathe(w > 6 ? Math.min(1500, w * 40) : 0); while (M.length) await this.reach(M.shift()); await this.reach(this.flag());
+    const t = performance.now(); f(); await this.reach(this.flag()); L.push(performance.now() - t); if (L.length > 3) L.shift();
+  }
+  // Asks the driver for the programs of these things ([object, its material]), a few at a time, and waits until it has made them; nothing else stands still meanwhile
+  async make(L, scene, cam, to = this.post.rt) {
+    const r = this.r, left = new Set(), gap = this.gap(); for (const [o, m] of L) { const own = o.material; o.material = m; r.setRenderTarget(to); for (const q of r.compile(o, cam, scene)) left.add(q); r.setRenderTarget(null); o.material = own; await gap(); }
+    for (const end = performance.now() + 6000; left.size && performance.now() < end; ) { for (const m of left) if (r.properties.get(m).currentProgram?.isReady() !== false) left.delete(m); if (left.size) await new Promise((k) => setTimeout(k, 12)); }
+  }
+  parts(scene) { const had = new Set(), L = []; scene.traverse((o) => { const m = o.material, k = m && m.id + (o.isInstancedMesh ? 'i' : ''); if (m && !had.has(k)) { had.add(k); L.push([o, m]); } }); return L; }
+  // the programs and the pictures of a scene
+  async warm(scene, cam, more = []) {
+    const set = new Set(more), add = (v) => { if (v?.isTexture && !v.isRenderTargetTexture && (v.file || v.image)) set.add(v); }; this.camera(); const job = this.make(this.parts(scene), scene, cam);
+    scene.traverse(({ material: m }) => { if (m) { Object.values(m).forEach(add); for (const u of Object.values(m.uniforms || {})) add(u?.value); } }); await this.pics.send([...set], this.gap(true)); await job;
   }
   // Everything that can appear is drawn once while the page is still loading, each time into a single pixel: the driver prepares its programs and its memory here, not in the middle of a walk
-  async rehearse() {
-    const r = this.r, A = this.apt, C = this.city, t = this.post.rt, rest = () => new Promise((k) => setTimeout(k, 0)), down = (s) => { const c = new THREE.OrthographicCamera(-s, s, s, -s, -9000, 9000); c.rotation.x = -Math.PI / 2; c.updateMatrixWorld(); return c; }, near = down(40), wide = down(6000), dot = (to, scene, cam) => { to.scissor.set(0, 0, 1, 1); to.scissorTest = true; r.setRenderTarget(to); r.render(scene, cam); r.setRenderTarget(null); };
-    const inside = (f) => { const b = this.back.visible, m = this.mark.visible, cut = A.cut; A.show(null); this.back.visible = this.mark.visible = true; f(); this.back.visible = b; this.mark.visible = m; if (A.cut !== cut) A.setDollhouse(!!cut); A.stencil(false); for (const q of this.mirrors) q.visible = false; this.post.use(this.pw, this.ph); };
-    C.shadows(); await rest(); inside(() => { for (const m of this.mirrors) m.visible = true; dot(t, A.scene, near); }); await rest(); inside(() => { A.stencil(true); dot(t, A.scene, near); }); await rest(); inside(() => { A.setDollhouse(true); dot(t, A.scene, near); }); await rest();
-    if (this.looking) { inside(() => dot(this.looking.getRenderTarget(), A.scene, near)); await rest(); }
-    { const L = [...C.scene.children, C.open, C.glow, C.lights, C.beam].filter(Boolean), was = L.map((q) => q.visible), e = C.eye; L.forEach((q) => { q.visible = true; }); /* the city too, which is hidden while the tower stands alone */ C.eye = null; C.parking(); dot(t, C.scene, wide); dot(t, this.gate, near); dot(t, this.far, near); L.forEach((q, i) => { q.visible = was[i]; }); C.eye = e; this.post.use(this.pw, this.ph); } await rest();
-    if (this.hi) { this.post.hole(); this.post.gather(1); this.post.gather(1); } if (this.pano.any) this.post.save(); r.setRenderTarget(null); this.post.keep(); this.post.over(0, 1); this.post.fresh = false; r.setRenderTarget(null); await rest();
+  dot(to, scene, cam) { const r = this.r; to.scissor.set(0, 0, 1, 1); to.scissorTest = true; r.setRenderTarget(to); r.render(scene, cam); r.setRenderTarget(null); this.post.use(this.pw, this.ph); }
+  above(s) { const c = new THREE.OrthographicCamera(-s, s, s, -s, -9000, 9000); c.rotation.x = -Math.PI / 2; c.updateMatrixWorld(); return c; }
+  async rehearseTown() {
+    const r = this.r, C = this.city, P = this.post, t = P.rt, near = this.above(40), far = this.above(6000), L = [...C.scene.children, C.open, C.glow, C.lights, C.beam].filter(Boolean), H = C.town.children, N = 24;
+    // with everything in its place, also what is hidden while the tower stands alone
+    const all = (f) => this.work(() => { const was = L.map((q) => q.visible), e = C.eye; L.forEach((q) => { q.visible = true; }); C.eye = null; f(); L.forEach((q, i) => { q.visible = was[i]; }); C.eye = e; });
+    C.shadows(); await all(() => C.parking()); for (let i = -N; i < H.length; i += N) await all(() => { L.forEach((q) => { q.visible = i < 0 === (q !== C.town); }); H.forEach((q, k) => { q.visible = k >= i && k < i + N; }); this.dot(t, C.scene, far); H.forEach((q) => { q.visible = true; }); }); // first all but the buildings, then these, a few at a time: their shapes go to the graphics card here
+    for (const c of C.casc) await all(() => { const o = C.scene.overrideMaterial; C.scene.overrideMaterial = C.dep; this.dot(c.rt, C.scene, c.cam); C.scene.overrideMaterial = o; c.rt.scissorTest = false; });
+    await this.make([[P.q, P.wipe], [P.q, P.mean], [P.q, P.copy]], P.sc, P.cam); await this.make([[P.q, P.veil]], P.sc, P.cam, null); for (const s of [this.gate, this.far]) await this.make(this.parts(s), s, near);
+    await this.work(() => { this.dot(t, this.gate, near); this.dot(t, this.far, near); if (this.hi) { P.hole(); P.gather(1); P.gather(1); } if (this.pano.any) P.save(); r.setRenderTarget(null); P.keep(); P.over(0, 1); P.fresh = false; r.setRenderTarget(null); });
+  }
+  async rehearseHome() {
+    const A = this.apt, t = this.post.rt, near = this.above(40), inside = (f, to = t, rooms = null) => this.work(() => { const b = this.back.visible, m = this.mark.visible, cut = A.cut; A.show(rooms); this.back.visible = this.mark.visible = true; f?.(); this.dot(to, A.scene, near); this.back.visible = b; this.mark.visible = m; if (A.cut !== cut) A.setDollhouse(!!cut); A.stencil(false); for (const q of this.mirrors) q.visible = false; }, 12);
+    for (const id in A.zones) await inside(null, t, new Set([id])); // room by room: their shapes go to the graphics card here
+    await this.work(() => { const c = this.camA; A.show(null); c.matrixWorld.makeRotationY(0.15).setPosition(-2.36, 1.6, 3.05); c.matrixWorldInverse.copy(c.matrixWorld).invert(); this.dot(t, A.scene, c); }, 12); // the living room first: the driver finishes its work before the camera gets there
+    await inside(() => { for (const m of this.mirrors) m.visible = true; }); await inside(() => A.stencil(true)); await inside(() => A.setDollhouse(true)); if (this.looking) await inside(null, this.looking.getRenderTarget());
   }
   setFloor(f) { if (f === this.floor) return; this.part = 0; this.floor = f; this.M.copy(aptMatrix(f)); this.Mi.copy(this.M).invert(); this.city.setFloor(f); this.viewStale = true; if (this.ready) this.apt.dirty.add('living'); /* asks for a new picture of the city: reflections, and the windows on phones */ }
   setOpen(on) { this.open = on; const out = on && TERRACE_OUTSIDE; this.city.U.uOpen.value = out ? 1 : 0; this.city.open.visible = out; this.city.U.uHome.value = on && !TERRACE_OUTSIDE ? 1 : 0; }
@@ -179,7 +227,7 @@ export class Engine {
     this.share(this.rest); let src; const r = this.r, C = this.city, A = this.apt; r.info.reset(); this.gains(); this.camera(); // the chosen floor opens only where the apartment is drawn behind it, otherwise it looks like its neighbours
     const p = this.camA.position, see = this.open && this.ready && (TERRACE_OUTSIDE ? Math.hypot(p.x, p.y, p.z - 5) < (this.hi ? 320 : 150) : this.within(p)); if (see !== C.open.visible) { C.open.visible = see; C.U.uOpen.value = see ? 1 : 0; }
     const inn = see && this.inside(); this.isIn = inn; if (inn) this.cull(p); else if (this.ready) A.show(null);
-    if ((inn || (this.open && this.ready)) && !(this.studioK < 1)) this.probe(room || 'living', near); /* not before it is fully light outside: the windows and the glass would keep a picture of a dark city */ C.shadows();
+    if (!this.page && (inn || (this.open && this.ready)) && !(this.studioK < 1)) this.probe(room || 'living', near); /* not before it is fully light outside: the windows and the glass would keep a picture of a dark city. Nor on the page, whose film has hours of its own */ C.shadows();
     if (inn) {
       const on = this.live && !(this.thrift && !this.rest && !(room || '').startsWith('balcony')), rect = on ? this.windowRect() : null; this.sees = !!rect; this.back.visible = !on; { const G = C.U.gain.value; this.back.material.uniforms.g.value.copy(G); }
       this.camera(this.camA.position.z > 2.5 ? 0.35 : 1); const n = this.rest && this.hi && this.pw * this.ph < 5.6e6 ? this.still : -1; A.stencil(false); if (!(this.pano.k >= 1)) { if (n > 0 && n < REST) this.shake(this.camA, n); this.reflect(room); if (n > 0 && n < REST) { this.camA.projectionMatrix.copy(this.cam.projectionMatrix); this.camA.projectionMatrixInverse.copy(this.cam.projectionMatrixInverse); } } this.mute = !(this.pano.k > 0); this.target(); if (rect) { const t = this.post.rt, x = Math.floor(rect[0] * this.pw), y = Math.floor(rect[1] * this.ph); t.scissor.set(x, y, Math.ceil(rect[2] * this.pw) - x, Math.ceil(rect[3] * this.ph) - y); r.setRenderTarget(t); r.render(C.scene, this.camC); t.scissor.set(0, 0, this.pw, this.ph); r.setRenderTarget(t); r.clearDepth(); }

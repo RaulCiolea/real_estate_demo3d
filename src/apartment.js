@@ -59,16 +59,20 @@ export class Apartment {
     this.pmrem = {}; this.probes = {}; this.lookup = {};
     this.emis = [];
   }
-  async load(onP) {
-    const tl = new THREE.TextureLoader(); const an = Math.min(8, this.r.capabilities.getMaxAnisotropy()); const cache = {};
-    const tex = (n, srgb) => cache[n] ||= tl.loadAsync(url(`tex/${n}${!this.tier.hi && HALF.has(n) ? '_m' : ''}.webp`)).then((t) => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = an; if (srgb) t.colorSpace = THREE.SRGBColorSpace; onP?.(); return t; });
-    const lm = (n) => new THREE.TextureLoader().loadAsync(url(`light/${n}_${this.tier.hi ? 'h' : 'm'}.webp`)).then((t) => { t.flipY = false; t.generateMipmaps = false; t.minFilter = t.magFilter = THREE.NearestFilter; onP?.(); return t; });
+  // the files of the apartment. What is made of them follows in build(), when the city already stands
+  fetch(onP) {
+    const an = Math.min(8, this.r.capabilities.getMaxAnisotropy()), cache = {}, get = (p, set) => this.tier.pics.load(url(p), set).then((t) => { onP?.(); return t; });
+    const tex = (n, srgb) => cache[n] ||= get(`tex/${n}${!this.tier.hi && HALF.has(n) ? '_m' : ''}.webp`, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: an, ...(srgb && { colorSpace: THREE.SRGBColorSpace }) });
+    const lm = (n) => get(`light/${n}_${this.tier.hi ? 'h' : 'm'}.webp`, { flipY: false, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     const names = Object.keys(MATS); const need = [];
     const T = {}; for (const n of names) { const m = MATS[n]; for (const k of ['tex', 'nor', 'rtex']) if (m[k]) need.push(tex(m[k].split('.')[0], k === 'tex').then((t) => { (T[n] ||= {})[k] = t; })); }
-    const glP = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url('apartment.glb')).then((g) => { onP?.(); return g; });
+    const glP = this.tier.pics.able.then((worker) => { if (worker) MeshoptDecoder.useWorkers(1); return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url('apartment.glb')); }).then((g) => { MeshoptDecoder.useWorkers(0); onP?.(); return g; }); // the model is unpacked beside the page as well
     const metaP = fetch(url('light/meta.json')).then((r) => r.json());
-    const [gl, meta, sky, day, set, lamp] = await Promise.all([glP, metaP, lm('sky'), lm('day'), lm('set'), lm('lamp'), ...need]);
-    await this.initComposite(meta, { sky, day, set, lamp });
+    this.files = Promise.all([glP, metaP, lm('sky'), lm('day'), lm('set'), lm('lamp'), ...need]).then((q) => [...q.slice(0, 6), T]); this.files.catch(() => {}); // build() reports what went wrong
+  }
+  async build() {
+    const [gl, meta, sky, day, set, lamp, T] = await this.files; this.files = null; await this.initComposite(meta, { sky, day, set, lamp });
+    { const B = this.gen(256); await this.tier.make(B.parts, new THREE.Scene(), B.g._cubeMapGenerator._cubeCamera.children[0]); }
     for (const id in PROBE) this.probes[id] = { tex: null, rt: null, pos: new THREE.Vector3(...PROBE[id]) };
     this.T = T; const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
     for (const m of [...gl.scene.children]) {
@@ -193,10 +197,10 @@ export class Apartment {
         void main(){ ivec2 p=ivec2(gl_FragCoord.xy); vec3 o=dec(a,p,mx.x)*wa+dec(d,p,mx.w)*wd; if(wb.r>0.)o+=dec(b,p,mx.y)*wb; if(wc.r>0.)o+=dec(c,p,mx.z)*wc; gl_FragColor=vec4(clamp(log2(1.+o*C)/E,0.,1.),1.); }`,
     }));
     const cs = new THREE.Scene(), cc = new THREE.Camera(), u = this.cq.material.uniforms, M = Object.values(meta.max), r = this.r; cs.add(this.cq); this.sum = (w) => w.map((c, i) => (c.r * 0.3 + c.g * 0.6 + c.b * 0.1) * M[i]);
-    const W3 = HOURS.map((n) => this.weights(envAt(n))), top = Math.max(...W3.map((w) => w.reduce((s, c, i) => s + Math.max(c.r, c.g, c.b) * M[i], 0))); u.E.value = Math.log2(1 + top * meta.c); this.shared.uLk.value.set(0, 1 / meta.c, u.E.value, 0); this.code = 1 / meta.c; this.key = W3.map(this.sum);
-    for (let i = 0; i < 3; i++) for (let k = 0; k < 8; k++) { // in strips, so that the page keeps moving meanwhile
-      ['wa', 'wb', 'wc', 'wd'].forEach((q, j) => u[q].value.copy(W3[i][j])); const t = this.hours[i], old = r.getRenderTarget(); t.scissor.set(0, (W / 8) * k, W, W / 8); t.scissorTest = true; t.texture.generateMipmaps = this.tier.hi && k === 7; r.setRenderTarget(t); r.render(cs, cc); r.setRenderTarget(old); await new Promise((ok) => setTimeout(ok, 0));
-    }
+    await this.tier.make([[this.cq, this.cq.material]], cs, cc, this.hours[0]); await this.tier.pics.send(Object.values(maps), this.tier.gap(true)); const W3 = HOURS.map((n) => this.weights(envAt(n))), top = Math.max(...W3.map((w) => w.reduce((s, c, i) => s + Math.max(c.r, c.g, c.b) * M[i], 0))); u.E.value = Math.log2(1 + top * meta.c); this.shared.uLk.value.set(0, 1 / meta.c, u.E.value, 0); this.code = 1 / meta.c; this.key = W3.map(this.sum);
+    const N = this.tier.hi ? 32 : 8; for (let i = 0; i < 3; i++) for (let k = 0; k < N; k++) await this.tier.work(() => { // in strips, so that the page keeps moving meanwhile
+      ['wa', 'wb', 'wc', 'wd'].forEach((q, j) => u[q].value.copy(W3[i][j])); const t = this.hours[i], old = r.getRenderTarget(); t.scissor.set(0, (W / N) * k, W, W / N); t.scissorTest = true; t.texture.generateMipmaps = this.tier.hi && k === N - 1; r.setRenderTarget(t); r.render(cs, cc); r.setRenderTarget(old);
+    });
     for (const t of Object.values(maps)) t.dispose(); this.cq.geometry.dispose(); this.cq.material.dispose(); this.cq = null; // from here on only the three finished pictures stay on the graphics card
   }
   // how much of the sky, the two suns and the lamps there is at an hour

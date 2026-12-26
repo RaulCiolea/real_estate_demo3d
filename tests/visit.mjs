@@ -17,12 +17,14 @@ const helpers = () => {
 };
 
 async function screen(id) {
-  const touch = SCREENS[id][3], bad = [], { page, ctx, log } = await open(browser, id, site.url + `index.html?test=live&q=${touch ? 'lo' : 'hi'}`), run = (f, a) => page.evaluate(f, a);
-  const shot = async (n) => { if (!shots) return; fs.mkdirSync(`${shots}/${id}`, { recursive: true }); await page.screenshot({ path: `${shots}/${id}/visit-${n}.png` }); }, until = (what, f, timeout = 300000) => page.waitForFunction(f, null, { polling: 250, timeout }).catch(() => bad.push(`waited too long for ${what}`));
+  const touch = SCREENS[id][3], bad = [], first = [];
   if (part.includes('hurry')) { // someone scrolls and presses before the apartment has arrived: the tour waits for it and then begins as always
     const one = await open(browser, id, site.url + `index.html?test=live&q=${touch ? 'lo' : 'hi'}`), p = one.page; await p.waitForFunction(() => document.body.classList.contains('lit')); await p.evaluate(() => scrollTo({ top: document.querySelector('.story').offsetHeight * 0.3, behavior: 'instant' })); await p.locator('.bar .btn').click(); const early = await p.evaluate(() => [tur.ready, tur.view]); if (early.join() !== 'false,tour') bad.push(`pressed while loading: ${early}`);
-    await p.waitForFunction(() => tur.T.S.mode === 'film' && tur.T.film?.t > 1.5, null, { polling: 250 }).catch(() => bad.push('pressed while loading: the tour never starts')); const s = await p.evaluate(() => ({ n: tur.T.S.n, city: tur.E.n, dim: tur.T.story.dim, words: document.querySelector('.u-hint').textContent })); if (s.n !== 0.58 || s.city !== 0.58 || s.dim) bad.push(`pressed while loading: ${JSON.stringify(s)}`); log.push(...one.log); await one.ctx.close();
+    await p.goBack(); await p.waitForFunction(() => tur.view === 'site'); await p.evaluate(() => scrollTo({ top: document.querySelector('.story').offsetHeight * 0.2, behavior: 'instant' })); await p.waitForTimeout(400); await p.locator('.bar .btn').click(); if ((await p.evaluate(() => tur.view)) !== 'tour') bad.push('closed while loading: a second press does nothing');
+    await p.waitForFunction(() => tur.T.S.mode === 'film' && tur.T.film?.t > 1.5, null, { polling: 250 }).catch(() => bad.push('pressed while loading: the tour never starts')); const s = await p.evaluate(() => ({ n: tur.T.S.n, city: tur.E.n, dim: tur.T.story.dim, words: document.querySelector('.u-hint').textContent })); if (s.n !== 0.58 || s.city !== 0.58 || s.dim) bad.push(`pressed while loading: ${JSON.stringify(s)}`); first.push(...one.log); await one.ctx.close();
   }
+  const { page, ctx, log } = await open(browser, id, site.url + `index.html?test=live&q=${touch ? 'lo' : 'hi'}`), run = (f, a) => page.evaluate(f, a); log.push(...first);
+  const shot = async (n) => { if (!shots) return; fs.mkdirSync(`${shots}/${id}`, { recursive: true }); await page.screenshot({ path: `${shots}/${id}/visit-${n}.png` }); }, until = (what, f, timeout = 300000) => page.waitForFunction(f, null, { polling: 250, timeout }).catch(() => bad.push(`waited too long for ${what}`));
   await run(helpers); await until('the first picture', () => document.body.classList.contains('lit')); await page.waitForTimeout(400); await shot('loading'); await until('the apartment', () => tur.ready); await page.waitForTimeout(400); await shot('page');
   const a = await run(() => ({ ...count })); if (!a.opening) bad.push('no opening picture while the page loads'); if (a.strange) bad.push(`${a.strange} of ${a.opening} opening pictures show more than the tower`);
 

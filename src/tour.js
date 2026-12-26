@@ -20,7 +20,7 @@ const DOOR = { living: [TERRACE_OUTSIDE ? -2.8 : -1.92, 1.17], bedroom1: [3.5, 1
 
 export class Tour {
   constructor(engine, canvas, { coarse, calm, test, scale }) {
-    Object.assign(this, { E: engine, cv: canvas, coarse, calm, test, fns: {}, need: 3, vt: 0, last: 0, hero: { x: 0, y: 0, gx: 0, gy: 0, t: 0 }, dk: 0, ready: false, shift: [0, 0], anims: new Set(), pts: new Map(), keysDown: new Set(), stick: { x: 0, y: 0 }, route: null, film: null, rev: null, scale: scale || 1 });
+    Object.assign(this, { E: engine, cv: canvas, coarse, calm, test, fns: {}, need: 3, vt: 0, last: 0, hero: { x: 0, y: 0, gx: 0, gy: 0, t: 0 }, dk: 0, town: false, ready: false, shift: [0, 0], anims: new Set(), pts: new Map(), keysDown: new Set(), stick: { x: 0, y: 0 }, route: null, film: null, rev: null, scale: scale || 1 });
     this.S = { mode: 'site', floor: 18, n: 0.58, room: 'living', hover: 0, busy: false }; this.flip = 1; this.P = new Plan(L);
     this.W = { x: -2.45, z: -0.95, yaw: 0, pitch: 0, ty: 0, tp: 0, vx: 0, vz: 0, vy: 0, eye: 1.55, zoom: 1 }; this.cur = { p: V(0, 0, 0), yaw: 0, pitch: 0, fov: 40 };
     this.oT = new Orbit({ target: AXIS.clone(), minD: 62, maxD: 330, minEl: -0.12, maxEl: 1.05, damp: 6 }); this.oC = new Orbit({ target: V(10, 20, -40), minD: 170, maxD: 1250, minEl: 0.13, maxEl: 1.35, damp: 4.5, pan: true, box: [-620, 620, -620, 620] });
@@ -37,7 +37,7 @@ export class Tour {
   async blink(change) { await this.tween(300, (k) => this.dark(k)); await change(); this.apply(); await this.tween(460, (k) => this.dark(1 - k)); }
 
   // ---------- camera
-  resize(w, h, dpr, k) { this.w = w; this.h = h; this.E.size(w, h, dpr, k); if (this.S.mode === 'plan') this.layPlan(); this.wake(4); }
+  resize(w, h, dpr, k, top) { this.w = w; this.h = h; this.E.size(w, h, dpr, k, top); if (this.S.mode === 'plan') this.layPlan(); this.wake(4); }
   get tall() { return clamp((1.25 - this.w / this.h) / 0.75, 0, 1); }
   lens(f) { const k = mix(1, 1.42, this.tall); return (Math.atan(Math.tan((f * Math.PI) / 360) * k) * 360) / Math.PI; }
   look(p, at, fov) { const c = this.cur, [y, q] = heading([p.x, p.y, p.z], [at.x, at.y, at.z]); c.p.copy(p); c.yaw = y; c.pitch = q; c.fov = fov; }
@@ -81,16 +81,19 @@ export class Tour {
   uncover(k) { const E = this.E, U = E.city.U, q = clamp((k - 0.2) / 0.62, 0, 1); if (k > 0 && !E.open) E.setOpen(true); if (E.city.alone !== k <= 0.2) E.city.studio(k <= 0.2); U.rev.value = k >= 1 ? 1e7 : 40 + 7200 * q ** 2.3 + 3e5 * q ** 8; U.fade.value = ss(0.62, 1, k); /* the sky, once the light has reached the horizon */ E.setStudio(k); }
   studio() { const U = this.E.city.U; this.rev = null; this.E.setOpen(false); this.E.city.studio(true); this.E.setStudio(0); U.fade.value = 0; U.rev.value = 40; U.uGlow.value = 0; this.E.w = 0; }
   // while the tower stands alone on black: the city as the windows and the reflections show it, then the reflections room by room. After that the way in never has to stop for them
-  async prepare() { const E = this.E; if (!E.ready || !E.busy()) return; while (E.viewStale) { const s = this.shift; this.bare(); E.dusk(this.S.n, false); E.refreshView(); this.studio(); this.shift = s; this.wake(4); if (E.viewStale) { await new Promise((k) => setTimeout(k, 0)); if (this.S.mode !== 'site' || this.rev) return; } } while (E.apt.dirty.size) { await new Promise((k) => setTimeout(k, 0)); if (this.S.mode !== 'site' || this.rev || E.viewStale) return; const n = E.n; if (n !== this.S.n) E.dusk(this.S.n, false); E.probe('living'); if (n !== this.S.n) E.dusk(n, false); } }
+  async prepare() { const E = this.E; if (!E.ready || !E.busy()) return; const free = () => this.S.mode === 'site' && !this.rev;
+    while (E.viewStale && free()) await E.work(() => { if (!free() || !E.viewStale) return; const s = this.shift; this.bare(); E.dusk(this.S.n, false); E.refreshView(); this.studio(); this.shift = s; this.wake(4); });
+    while (E.apt.dirty.size && free() && !E.viewStale) await E.work(() => { if (!free() || E.viewStale) return; const n = E.n; if (n !== this.S.n) E.dusk(this.S.n, false); E.probe('living'); if (n !== this.S.n) E.dusk(n, false); });
+  }
   // back to the opening scene, at any moment, also out of the middle of a flight or while the city is still lighting up
   leave() { return (this.out ||= this.goOut().finally(() => { this.out = null; })); }
   async goOut() {
-    if (this.S.mode === 'site' && !this.S.busy) return; const end = () => { this.endCompare(); this.stop(); this.film = null; }; end(); this.S.busy = true; await this.tween(320, (k) => this.dark(k));
+    this.story.home = false; if (this.S.mode === 'site' && !this.S.busy) return; const end = () => { this.endCompare(); this.stop(); this.film = null; }; end(); this.S.busy = true; await this.tween(320, (k) => this.dark(k));
     this.anims.clear(); await this.tween(1, () => {}); end(); this.anims.clear(); this.unveil(); // whatever was still on its way ends here
     if (this.S.n !== 0.58) { this.S.n = 0.58; this.E.setLight(0.58, true); this.emit('light', 0.58); } this.mode('site'); if (this.S.floor !== 18) { this.S.floor = 18; this.E.setFloor(18); this.emit('floor', 18); } this.story.reset(); this.story.snap(); this.story.step(0); this.S.busy = false; this.prepare(); this.tween(500, (k) => this.dark(1 - k));
   }
   // the tour begins at the tower on black, wherever the page stands; `hidden`: the page covers the scene, so nothing has to go dark first
-  async rewind(hidden) { if (!this.story.away) return; this.S.busy = true; if (!hidden) await this.tween(240, (k) => this.dark(k)); this.dark(1); this.story.reset(); this.S.busy = false; this.tween(420, (k) => this.dark(1 - k)); }
+  async rewind(hidden) { this.story.home = true; if (!this.story.away) return; this.S.busy = true; if (!hidden) await this.tween(240, (k) => this.dark(k)); this.dark(1); this.story.reset(); this.S.busy = false; this.tween(420, (k) => this.dark(1 - k)); }
   // what: 'film', 'tower', 'city', 'plan' or a room
   async start(what) {
     if (this.S.busy) return; const site = this.S.mode === 'site'; if (what === 'film') return this.play(); this.stop(); if (byId[what]) return this.goRoom(what); if (what === this.S.mode) return; this.S.busy = true;
@@ -212,7 +215,8 @@ export class Tour {
     });
     const up = (e) => { const p = this.pts.get(e.pointerId); if (!p) return; this.pts.delete(e.pointerId); if (!this.pts.size) this.emit('grab', false); if (p.label) this.lifted = performance.now(); if (e.type === 'pointercancel' || this.S.busy) return; if (p.m < 8) return p.label ? p.label.click() : this.tap(p.x, p.y); if (this.now() - p.t < 60 && this.S.mode === 'walk' && !this.pts.size) this.turn(p.vx * 3.2, p.vy * 1.6, p.mouse); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('pointerleave', () => { this.over = null; this.E.mark.visible = false; this.hover(0); this.wake(); });
-    c.addEventListener('wheel', (e) => { if (this.S.mode === 'site' || this.S.busy) return; e.preventDefault(); const o = this.orbit(), d = clamp(e.deltaY * (e.deltaMode ? 30 : 1), -160, 160); if (o) o.zoom(Math.exp(d * 0.0011)); else if (this.S.mode === 'walk') { const v = -d * 0.0075; this.route = null; this.W.vx += -Math.sin(this.W.yaw) * v; this.W.vz += -Math.cos(this.W.yaw) * v; } this.wake(); }, { passive: false });
+    const wheel = (e) => { if (this.S.busy) return; e.preventDefault(); const o = this.orbit(), d = clamp(e.deltaY * (e.deltaMode ? 30 : 1), -160, 160); if (o) o.zoom(Math.exp(d * 0.0011)); else if (this.S.mode === 'walk') { const v = -d * 0.0075; this.route = null; this.W.vx += -Math.sin(this.W.yaw) * v; this.W.vz += -Math.cos(this.W.yaw) * v; } this.wake(); };
+    this.on('mode', (m) => c[m === 'site' ? 'removeEventListener' : 'addEventListener']('wheel', wheel, { passive: false })); // not on the page: there the browser would have to ask the script before every bit of scrolling
     c.addEventListener('contextmenu', (e) => { if (this.S.mode !== 'site') e.preventDefault(); });
   }
   gap() { const [a, b] = [...this.pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }
@@ -259,5 +263,5 @@ export class Tour {
   }
   // for tests and page pictures: the finished picture of a resting camera
   settle(n = 24) { const E = this.E; E.rest = true; E.still = 0; for (let i = 0; i < n; i++) this.draw(); E.rest = false; }
-  draw() { const E = this.E, m = this.S.mode; if (m === 'plan' || (m === 'site' && E.apt.cut)) E.drawPlan(); else if (E.city.alone) E.drawStudio(); else { const room = this.cmpRoom() || this.S.room; E.plan = m === 'walk' || m === 'film' ? this.P : null; E.draw(room, NEAR[room]); } this.emit('draw'); }
+  draw() { const E = this.E, m = this.S.mode; if (m === 'plan' || (m === 'site' && E.apt.cut)) E.drawPlan(); else if (E.city.alone) E.drawStudio(); else { const room = this.cmpRoom() || this.S.room; E.plan = m === 'walk' || m === 'film' ? this.P : null; E.page = m === 'site'; E.draw(room, NEAR[room]); } this.emit('draw'); }
 }

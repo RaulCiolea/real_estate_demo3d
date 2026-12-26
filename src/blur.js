@@ -9,6 +9,8 @@ export class Blur {
     const G = (this.g = new THREE.PMREMGenerator(r)); this.r = r; this.start(256); G._applyPMREM({ texture: { mipmaps: [] } }); // makes its materials and draws nothing
     const m = G._ggxMaterial, a = '#define GGX_SAMPLES 256u'; if (!m.fragmentShader.includes(a)) throw new Error('PMREMGenerator has changed'); m.fragmentShader = m.fragmentShader.replace(a, `#define GGX_SAMPLES ${READS}u`);
   }
+  // the programs it draws with, to be asked for ahead
+  get parts() { const G = this.g, M = G._cubeMapGenerator, f = M._compileMaterial; M._compileMaterial = () => {}; M.compileCubemapShader(); M._compileMaterial = f; return [M._cubemapMaterial, G._ggxMaterial, G._integrationMaterial].map((m) => [M._boxMesh, m]); }
   start(size) { const G = this.g; G._setSize(size); this.size = G._cubeSize; G._getSourceTarget(); }
   side(target, lod, mat, i) { const M = this.g._cubeMapGenerator, c = M._cubeCamera, s = target.width >> lod; M._boxMesh.material = mat; c.renderTarget = target; target.viewport.set(0, 0, s, s); cubeSide(c, this.r, M._boxMesh, i, lod); target.viewport.set(0, 0, target.width, target.height); }
   level(target, lod, from = 0, to = 6) {

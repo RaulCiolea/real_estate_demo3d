@@ -19,10 +19,14 @@ export class Traffic {
     const took = new Set(); for (const x of all.sort((a, b) => a.d - b.d)) if (!x.a.main && x.s < 14 && !took.has(x.w)) { x.a.main = x; took.add(x.w); }
     for (const w of W) { w.may.sort((a, b) => a.d - b.d); const m = w.main || w.may[0]; w.next = m ? [m, ...w.may.filter((x) => x !== m && turn(x.h, m.h) > 0.5).slice(0, 2)] : []; }
     for (const w of W) w.next.forEach((x) => { x.w.from++; const q = this.on(x.w, x.s), e = w.P.at(-1); x.o = [e[0] - q[0], e[1] - q[1]]; });
-    this.sources = W.filter((w) => !w.from && w.next.length); if (!this.sources.length) this.sources = W; this.junctions();
+    this.sources = W.filter((w) => !w.from && w.next.length); if (!this.sources.length) this.sources = W; this.colour = colour;
+  }
+  // The rest of the preparation, in small steps: the crossings, the cars, and fifteen seconds of driving, so that the streets do not look freshly laid out. pause: called between them
+  async start(pause) {
+    const r = this.rnd, W = this.lanes, colour = this.colour; await pause(); this.junctions(); await pause();
     const fleet = []; for (const w of W) { const m = Math.floor(w.T / SPACE[w.cl]), v = SPEED[w.cl]; for (let i = 0; i < m; i++) { const u = r(), k = w.cl === 2 && u > 0.965 ? 3 : u < 0.68 ? 0 : u < 0.9 ? 1 : 2; if (r() < 0.12) continue; fleet.push({ w, v: v * (0.86 + r() * 0.28), u: v, s: ((i + 0.5 * r()) / m) * w.T, colour: colour(k, r), k, l: HALF[k][0], b: HALF[k][1], h: null, g: 1, o: [0, 0], os: -99, at: [0, 0], d: [1, 0], off: false, wait: 0, end: 99 }); } }
     this.cars = []; for (const c of fleet) { c.nx = this.choose(c.w); this.place(c, 0); if (w0(c) && !this.cars.some((q) => this.touch(c, q, 1.5))) this.cars.push(c); } // nobody starts inside a crossing or another car
-    for (let i = 0; i < 150; i++) this.step(0.1);
+    for (let i = 0; i < 150; i++) { await pause(); this.step(0.1); } return this;
   }
   choose(w) { return w.next.length ? w.next[(this.rnd() ** 1.6 * w.next.length) | 0] : null; }
   on({ P, D }, s) { let k = 1; while (k < D.length - 1 && D[k] < s) k++; const a = P[k - 1], b = P[k], L = D[k] - D[k - 1] || 1, t = (s - D[k - 1]) / L, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L; return [a[0] + dx * L * t, a[1] + dz * L * t, dx, dz]; }

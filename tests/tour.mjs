@@ -30,7 +30,7 @@ const helpers = () => {
 async function screen(id) {
   const touch = SCREENS[id][3], bad = [], note = [], { page, ctx, log } = await open(browser, id, site.url + `index.html?test&q=${touch ? 'lo' : 'hi'}`); 
   // the loading figure only rises and gets close to the end before the tour is ready
-  const load = await page.evaluate(() => new Promise((ok) => { const e = document.querySelector('.hero-load'), s = []; const read = () => { const v = /\d+/.exec(e.textContent); if (v && +v[0] !== s.at(-1)) s.push(+v[0]); }; read(); new MutationObserver(read).observe(e, { childList: true, characterData: true, subtree: true }); const i = setInterval(() => { if (window.tur?.ready) { clearInterval(i); ok(s); } }, 20); }));
+  const load = await page.evaluate(() => new Promise((ok) => { const e = document.querySelector('.hero-load'), s = []; const read = () => { const v = /(\d+)\s?%/.exec(e.textContent); if (v && +v[1] !== s.at(-1)) s.push(+v[1]); }; read(); new MutationObserver(read).observe(e, { childList: true, characterData: true, subtree: true }); const i = setInterval(() => { if (window.tur?.ready) { clearInterval(i); ok(s); } }, 20); }));
   if (load.some((v, i) => i && v < load[i - 1]) || load.at(-1) < 88 || load.at(-1) > 99) bad.push(`loading shows ${load.join(', ')}`); await page.evaluate(helpers);
   const run = (f, a) => page.evaluate(f, a), shot = async (n) => { if (!shots) return; fs.mkdirSync(`${shots}/${id}`, { recursive: true }); await page.screenshot({ path: `${shots}/${id}/${n}.png` }); }, check = async (n) => bad.push(...(await run((t) => window.ui(t), touch)).map((b) => `${n}: ${b}`));
   const first = await run(() => ({ n: tur.T.S.n, floor: tur.T.S.floor })); if (first.n !== 0.58) bad.push(`light starts at ${first.n}, not at sunset`); if (first.floor !== 18) bad.push(`starts on floor ${first.floor}`);
@@ -82,6 +82,11 @@ async function screen(id) {
     await run(() => tur.ui.do('help')); await page.waitForTimeout(300); await shot('help'); const h = await run(() => { const d = document.querySelector('#how'), r = d.getBoundingClientRect(); return { open: d.open, l: r.left, r: r.right, t: r.top, b: r.bottom }; }); if (!h.open || h.l < 0 || h.t < 0 || h.r > SCREENS[id][0] || h.b > SCREENS[id][1]) bad.push(`help window: ${JSON.stringify(h)}`); await page.keyboard.press('Escape');
     if (!touch) { // keys: W walks, Escape closes the tour
       const k = await run(async () => { const T = tur.T, z = { ...T.W }; T.press('KeyW', true); await window.step(20); T.press('KeyW', false); await window.step(5); return Math.hypot(T.W.x - z.x, T.W.z - z.z); }); if (k < 0.15) bad.push(`W does not walk (${k.toFixed(2)} m)`);
+      // the wheel comes closer to the tower, steps forward in a room, and scrolls the page again once the tour is closed
+      const [w, h] = SCREENS[id], roll = async (d) => { await page.mouse.move(w / 2, h / 2); await page.mouse.wheel(0, d); await page.waitForTimeout(80); await run(() => window.step(30)); }, now = () => run(() => ({ y: scrollY, d: tur.T.oT.d, x: tur.T.W.x, z: tur.T.W.z }));
+      await run(async () => { tur.T.jump('living'); await window.step(10); }); let a = await now(); await roll(-150); let b = await now(); if (Math.hypot(a.x - b.x, a.z - b.z) < 0.05 || b.y !== a.y) bad.push(`the wheel in a room: ${JSON.stringify([a, b])}`);
+      await run(async () => { tur.T.jump('tower'); await window.step(10); }); a = await now(); await roll(-150); b = await now(); if (b.d > a.d * 0.95 || b.y !== a.y) bad.push(`the wheel at the tower: ${JSON.stringify([a, b])}`);
+      await run(async () => { tur.close(); await window.step(30); await new Promise((ok) => setTimeout(ok, 450)); await window.step(60); }); a = await now(); await page.mouse.wheel(0, 300); await page.waitForTimeout(500); b = await now(); if (b.y < a.y + 100) bad.push(`the wheel on the page: ${JSON.stringify([a, b])}`);
     }
   }
   if (part.includes('film')) {

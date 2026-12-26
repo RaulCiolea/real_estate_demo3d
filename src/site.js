@@ -9,7 +9,7 @@ const make = (tag, cls) => { const e = document.createElement(tag); if (cls) e.c
 export const metres = (f) => Math.round(floorY(f));
 
 const DOORS = ['living', 'kitchen', 'bedroom1', 'bathroom1', 'bedroom2', 'bathroom2', 'hall', 'balcony1']; // the rooms that have a photo; the bedroom balcony has none
-const WORDS = [[-1, 0.3], [0.7, 1.32], [1.7, 2.3], [2.74, 9]]; // from where to where in the film each text stays
+const WORDS = [[-1, 0.12], [0.66, 1.32], [1.7, 2.3], [2.74, 9]]; // from where to where in the film each text stays; the first one leaves before the foot of the tower comes down behind it
 
 export function site() {
   // ---- rooms: every photo is a door. With a mouse the names stand in a list and the photo beside them follows the pointer; everywhere else the photos lie side by side

@@ -11,6 +11,12 @@ A presentation website built around a 3D tour that runs in the browser: a hotel 
 
 ## What changed in this version
 
+**The first scroll runs like every later one.** The page used to prepare the city and the apartment while somebody was already scrolling, so the first way down stuttered and lost sharpness. Now that work gives way to the picture. What was wrong, the repairs and the numbers are under [First scroll](#first-scroll).
+
+**A sharp picture in motion.** Phones drew the moving scene with too few pixels. Now a phone starts with two pixels for every one of the page, goes up to 2.5 and does not fall below 1.75 at the full rate.
+
+**English first.** The site opens in English. The button in the bar switches to Romanian, and the choice is kept.
+
 **The page is a film.** Scrolling winds it: the tower alone on black, the city around it at sunset, the night with the light line of the eighteenth floor, the apartment without its ceiling, then the photos of the rooms and the tower at night once more. It is the live 3D scene and not a video, so nothing extra is downloaded for it. Every place has one title and one sentence.
 
 **A plan that can be read.** The 3D plan carries only small numbers. The names and areas stand beside it, or below it on a phone. A number and its line light up together, and both lead into the room.
@@ -54,15 +60,19 @@ SHOTS=shots node tests/tour.mjs laptop phone small mini tablet side wide
 SHOTS=shots node tests/visit.mjs
 SHOTS=shots node tests/photos.mjs
 SEED=1 node tests/random.mjs
+node tests/sharp.mjs
+node tests/pace.mjs
 ```
 
 | Test | What it measures |
 |---|---|
-| `tests/page.mjs`, seven screens from 360 to 1920 px, Romanian and English | the page in steps of a third of a screen: no sideways scrolling; one text at a time, not over another, not cut off, not smaller than 14 px; contrast at least 4.5, measured on the live picture behind the words (large titles 3); a press on a control lands on it, with at least 40 px for a finger; pictures loaded, sharp enough and all of them from `assets/photos`; one h1; no console errors |
-| `tests/tour.mjs`, the same seven screens | the light starts in the golden hour on floor 18; the way into the apartment and between all nine places never crosses a wall or jumps; the tower stays whole while the city lights up around it; the tour can be closed at any moment and leads back to the tower on black; the name of the room follows the visitor; light, floors, plan, comparison, lists, help, keys and the whole film; the plan carries nine numbers and nothing else, and lies free beside its list; nothing in the interface overlaps or leaves the screen; no console errors |
-| `tests/visit.mjs`, laptop and phone, in real time | only the tower is seen while the page loads; no flight stops to prepare reflections; reflections and the view through the windows belong to the hour, also at night; going in from the top, the middle and the end of the page, through a photo, twice in a row and before everything is loaded; after leaving, the page and its scene stand where they were |
+| `tests/page.mjs`, seven screens from 360 to 1920 px, English and Romanian | the page in steps of a third of a screen: no sideways scrolling; one text at a time, not over another, not cut off, not smaller than 14 px; contrast at least 4.5, measured on the live picture behind the words (large titles 3); a press on a control lands on it, with at least 40 px for a finger; pictures loaded, sharp enough and all of them from `assets/photos`; one h1; no console errors |
+| `tests/tour.mjs`, the same seven screens | the light starts in the golden hour on floor 18; the way into the apartment and between all nine places never crosses a wall or jumps; the tower stays whole while the city lights up around it; the tour can be closed at any moment and leads back to the tower on black; the name of the room follows the visitor; light, floors, plan, comparison, lists, help, keys, the wheel of the mouse and the whole film; the plan carries nine numbers and nothing else, and lies free beside its list; nothing in the interface overlaps or leaves the screen; no console errors |
+| `tests/visit.mjs`, laptop and phone, in real time | only the tower is seen while the page loads; no flight stops to prepare reflections; reflections and the view through the windows belong to the hour, also at night; going in from the top, the middle and the end of the page, through a photo, twice in a row and before everything is loaded, also after closing the tour while it is still being prepared; after leaving, the page and its scene stand where they were |
 | `tests/random.mjs`, laptop and phone | hundreds of random presses, taps, drags, walks, hours, floors, openings and closings from any place of the page; after every pause the visitor stands in a room and not in a wall, under the right name, with a picture, and nothing hangs |
 | `tests/photos.mjs` | the nine reference photos beside the live scene, from the same camera and in the same light: colour of 30 surfaces (walls, oak, walnut, marble, terrazzo, stone, fabric). On average they are 8 of 255 away from the photo, at most 22. At the same places the previous version was 17 and 90 away |
+| `tests/sharp.mjs`, laptop and phone, in real time | the first scroll, right after opening: while the film of the page moves, no picture is late and none loses pixels; nothing holds up scrolling; the first picture waits for the city and the night for the apartment; all programs of the graphics card are asked for ahead; on a phone without any graphics card the picture stays clear; the site opens in English and remembers the other choice |
+| `tests/pace.mjs` | the control of sharpness and rate on 17 imagined devices, strong, weak, disturbed and hot, five minutes each |
 
 Pictures from the last run: [laptop](docs/laptop.jpg), [phone](docs/phone.jpg), [rooms against photos](docs/photo-check.jpg).
 
@@ -77,7 +87,7 @@ The tour stuttered. A profile of one fixed route (flight from the tower, every r
 - A change of sharpness allocated all picture memory again. Now it is allocated once and only a part of it is used.
 - The picture was resolved several times. Now it is resolved once.
 - Indoors a laptop starts with a lighter picture: while the camera moves, the city behind the windows is the picture that the reflections use. At rest the live city is there. A card with room to spare gets the live city in motion too, after a few seconds.
-- A device that is still too slow draws the moving picture with fewer pixels, and at last keeps an even 30 instead of an uneven 45. As soon as the visitor stands still the picture is sharp again. Every step is taken back when there is room again.
+- A device that is still too slow gives up a few pixels, as far as the picture stays clear, and then keeps an even 30 instead of an uneven 45. Only a device that cannot keep 30 draws a softer picture, and there is a limit for that too. A step that brings nothing is taken back, and so is every step when there is room again. Stops that have other causes, like loading, no longer count as a slow graphics card. As soon as the visitor stands still the picture is sharp again.
 
 **Counted**, the same on every device (the previous version and this one on the same route, 1440 x 900 at twice the pixels for the laptop, 390 x 844 at three times for the phone; script times on the processor of the test machine):
 
@@ -104,6 +114,32 @@ The tour stuttered. A profile of one fixed route (flight from the tower, every r
 | Laptop quality, 480 x 300 | now, all of it | 4.1 | 436 | 846 |
 | Phone quality, 195 x 422 | before | 3.3 | 1082 | 4166 |
 | Phone quality, 195 x 422 | now | 8.0 | 265 | 728 |
+
+### First scroll
+
+The whole apartment used to be unpacked, handed to the graphics card and drawn once for practice while the page was already being scrolled. And the control of sharpness took those stops for a slow graphics card and drew with fewer pixels. Now:
+
+- The page opens with the tower alone. Its film can be wound as soon as the city stands; the apartment follows while the page is in use. Whoever is faster waits at the night picture.
+- Pictures and the model are unpacked beside the page, in a worker, and handed over in strips of at most a million pixels, a little with each picture on screen.
+- Every program of the graphics card is asked for ahead and used only when the driver has it ready.
+- Each step is measured, script and graphics card together. One that would be felt waits for a pause between two moves.
+- Whoever presses "Start the tour" meanwhile goes first. Then nothing waits for the moving picture any more, and a slow graphics card spends most of its time on the preparation.
+- Scrolling itself no longer waits for the script: on the page nothing listens to the wheel or the finger in a way that could hold it up.
+
+The same visit in both versions: scroll at once after opening, there and back, for nine seconds. The drawing itself is left out, because the test machine has no graphics card, so the numbers show only what the page adds to it. Before, the city stayed dark until the apartment had been prepared too. Now the apartment takes longer while somebody keeps scrolling, because its preparation gives way. Each number is the middle one of three visits:
+
+| | | the city is there after | the apartment after | pictures more than one beat late while the film moves | longest wait for a picture |
+|---|---|---|---|---|---|
+| Laptop, 1440 x 900, 100 Mbit/s | before | 4.4 s | 4.4 s | 11 | 433 ms |
+| | now | 2.5 s | 7.7 s | 0 | 17 ms |
+| Phone, 402 x 700, 50 Mbit/s | before | 4.4 s | 4.4 s | 6 | 150 ms |
+| | now | 2.0 s | 6.8 s | 0 | 17 ms |
+
+The new way of loading does not change the picture: twelve views of the page and the rooms, laptop and phone, are the same with the old and the new loading, in every pixel.
+
+The clearer picture on phones needs more graphics memory: 518 MB instead of 455 at 402 x 700, from sizes and formats. The graphics memory in the first table under [Speed](#speed) was counted before that change.
+
+### Not measured, not done
 
 **Not measured.** Frames per second on a real laptop or phone. To see them, open the site with `?fps` at the end of the address (`index.html?fps`; it works in the one-file version too). A panel shows FPS, average, p95 and longest time of a picture, draw calls, triangles, resolution and the name of the graphics card; a click starts it anew. The control that keeps 60, or else an even 30, was tried on imagined devices (strong, weak and busy laptops and phones) and in software, not on real graphics cards.
 
@@ -186,13 +222,15 @@ node tools/standalone.mjs      # the whole site as one HTML file that opens with
 | Where | What |
 |---|---|
 | `index.html`, `style.css` | the page |
-| `src/i18n.js` | every text, Romanian and English |
+| `src/i18n.js` | every text, English and Romanian; English stands in `index.html` too |
 | `src/data.js` | rooms, areas, viewpoints, cameras of the reference images |
 | `src/env.js` | the light of every hour: sun, sky, lamps, exposure |
 | `src/story.js`, `site.js` | the page: what the scene shows at every place of it, the photos, the buttons |
 | `src/film.js` | the path and the captions of the guided film |
 | `src/tour.js`, `walk.js`, `ui.js` | controls and interface |
-| `src/engine.js`, `apartment.js`, `post.js`, `pano.js` | how the picture is drawn |
+| `src/engine.js`, `apartment.js`, `post.js`, `pano.js` | how the picture is drawn, and the order in which it is prepared |
+| `src/pictures.js` | unpacks the pictures beside the page and hands them to the graphics card in strips |
+| `src/pace.js` | how sharp and how often the scene is drawn |
 | `src/city.js`, `tower.js`, `theatre.js`, `traffic.js`, `cars.js` | the city, the tower and the traffic |
 | `tools/` | the scripts that produced everything in `assets/` |
 

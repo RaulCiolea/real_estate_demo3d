@@ -3,7 +3,7 @@ import { ROOMS, byId, SHOTS } from './data.js';
 import { MARKS, END } from './film.js';
 import { metres } from './site.js';
 import { url } from './assets.js';
-import { t, num, onLanguage, language, setLanguage } from './i18n.js';
+import { t, num, onLanguage, language, switchLanguage } from './i18n.js';
 import L from './layout.json';
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], body = document.body;
@@ -101,13 +101,13 @@ export class Ui {
   play() { const T = this.T; this.sheet(null); if (T.S.mode === 'film' && !T.film.held) T.hold(); else T.play(); }
   do(k) {
     const T = this.T; if (k === 'leave') return T.S.mode === 'compare' ? T.endCompare() : this.leave(); if (k === 'play') return this.play(); if (k === 'next') return T.skip(); if (k === 'less' || k === 'more') return T.setFloor(T.S.floor + (k === 'more' ? 1 : -1)); if (k === 'floors') return this.sheet('floor'); if (k === 'plan') return this.go(T.S.mode === 'plan' ? 'apartment' : 'plan'); if (k === 'out') return this.go(T.S.mode === 'tower' || T.S.mode === 'city' ? 'apartment' : 'tower'); if (k === 'refs') { this.sheet(null); return this.refs(); }
-    if (k === 'help') { this.sheet(null); if (T.S.mode === 'film') T.hold(); return this.how.showModal(); } if (k === 'lang') return setLanguage(language() === 'ro' ? 'en' : 'ro'); if (k === 'full') { this.sheet(null); return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
+    if (k === 'help') { this.sheet(null); if (T.S.mode === 'film') T.hold(); return this.how.showModal(); } if (k === 'lang') return switchLanguage(); if (k === 'full') { this.sheet(null); return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {}); }
   }
   input() {
     const T = this.T, el = this.el;
-    el.addEventListener('click', (e) => { const b = e.target.closest('[data-go],[data-do],[data-n],[data-sheet],[data-floor],[data-shot],[data-tag],[data-time]'); if (!b) return; const d = b.dataset; if (d.tag && e.isTrusted && performance.now() - (T.lifted ?? -1e4) < 400) return; /* the tour has dealt with it */ if (e.detail && !b.closest('.sheet')) b.blur(); /* pressed with the mouse: the keys go back to the tour */ if (d.go) this.go(d.go); else if (d.do) this.do(d.do); else if (d.n) { T.lightTo(+d.n); if (this.open === 'light') $$('.sheet [data-n]').forEach((q) => q.setAttribute('aria-pressed', q === b)); } else if (d.sheet) this.sheet(d.sheet); else if (d.floor) { T.setFloor(+d.floor); $('.sheet p').textContent = t('floorOf', T.S.floor, metres(T.S.floor)); } else if (d.shot) T.startCompare(d.shot); else if (d.tag) { if (T.S.mode === 'film') T.skip(); else this.go(d.tag); } else if (d.time) T.seek(+d.time + 0.4); });
+    el.addEventListener('click', (e) => { const b = e.target.closest('[data-go],[data-do],[data-n],[data-sheet],[data-floor],[data-shot],[data-tag],[data-time]'); if (!b) return; const d = b.dataset; if (T.S.mode === 'site' && !/^(leave|help|lang|full)$/.test(d.do) && d.sheet !== 'more') return; /* the tour has not begun yet */ if (d.tag && e.isTrusted && performance.now() - (T.lifted ?? -1e4) < 400) return; /* the tour has dealt with it */ if (e.detail && !b.closest('.sheet')) b.blur(); /* pressed with the mouse: the keys go back to the tour */ if (d.go) this.go(d.go); else if (d.do) this.do(d.do); else if (d.n) { T.lightTo(+d.n); if (this.open === 'light') $$('.sheet [data-n]').forEach((q) => q.setAttribute('aria-pressed', q === b)); } else if (d.sheet) this.sheet(d.sheet); else if (d.floor) { T.setFloor(+d.floor); $('.sheet p').textContent = t('floorOf', T.S.floor, metres(T.S.floor)); } else if (d.shot) T.startCompare(d.shot); else if (d.tag) { if (T.S.mode === 'film') T.skip(); else this.go(d.tag); } else if (d.time) T.seek(+d.time + 0.4); });
     for (const e of [$('.u-key'), $('.u-tags')]) for (const k of ['pointerover', 'focusin', 'pointerleave', 'focusout']) e.addEventListener(k, (v) => { if (T.S.mode === 'plan') this.aim(/over|in$/.test(k) ? v.target.closest('[data-go], [data-tag]')?.dataset.go || v.target.closest('[data-tag]')?.dataset.tag || null : null); });
-    const tags = $('.u-tags'); tags.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-tag]'); if (b && !e.button) { e.preventDefault(); T.down(e, b); } }); tags.addEventListener('wheel', (e) => { e.preventDefault(); T.cv.dispatchEvent(new WheelEvent('wheel', e)); }, { passive: false });
+    const tags = $('.u-tags'); tags.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-tag]'); if (b && !e.button) { e.preventDefault(); T.down(e, b); } }); const wheel = (e) => { e.preventDefault(); T.cv.dispatchEvent(new WheelEvent('wheel', e)); }; T.on('mode', (m) => tags[m === 'site' ? 'removeEventListener' : 'addEventListener']('wheel', wheel, { passive: false }));
     const time = $('.d-time input'); time.addEventListener('input', () => { this.scrub = true; T.seek(+time.value); }); time.addEventListener('change', () => { this.scrub = false; });
     $('.u-cmp input').addEventListener('input', (e) => this.wipe(e.target.value));
     // thumb stick
@@ -117,7 +117,7 @@ export class Ui {
     const inside = () => body.dataset.view === 'tour' && !this.how.open;
     addEventListener('keydown', (e) => {
       if (!inside() || e.ctrlKey || e.metaKey || e.altKey) return; const f = e.target, slider = f.tagName === 'INPUT', press = f.tagName === 'BUTTON'; if (e.code === 'Escape') { e.preventDefault(); if (this.open) this.sheet(null); else if (T.S.mode === 'compare') T.endCompare(); else this.leave(); return; }
-      if (e.repeat) { if (/^(Key[WASDQE]|Arrow)/.test(e.code) && !slider) e.preventDefault(); return; } if (e.code === 'Space' && !press) { e.preventDefault(); return this.play(); } if (e.code === 'KeyM') return this.do('plan'); if (e.code === 'KeyF') return this.do('full'); if (e.code === 'KeyL') { const i = STOPS.findIndex((v) => Math.abs(v - T.S.n) < 0.02); return T.lightTo(STOPS[(i + 1) % 3]); }
+      if (e.repeat) { if (/^(Key[WASDQE]|Arrow)/.test(e.code) && !slider) e.preventDefault(); return; } if (T.S.mode === 'site') return; if (e.code === 'Space' && !press) { e.preventDefault(); return this.play(); } if (e.code === 'KeyM') return this.do('plan'); if (e.code === 'KeyF') return this.do('full'); if (e.code === 'KeyL') { const i = STOPS.findIndex((v) => Math.abs(v - T.S.n) < 0.02); return T.lightTo(STOPS[(i + 1) % 3]); }
       if (!slider && T.press(e.code, true)) e.preventDefault();
     });
     addEventListener('keyup', (e) => T.press(e.code, false)); addEventListener('blur', () => { T.keysDown.clear(); T.joystick(0, 0); });
