@@ -27,7 +27,7 @@ const EN = {
 const PAGE = {
   skip: 'Sari la conținut', enter: 'Intră',
   h1: 'București, de la etajul 18', lead: 'Un apartament de 88 m² prin care te plimbi în 3D.',
-  start: 'Pornește turul', free: 'Plimbă-te singur', note: 'Demo-concept neoficial, fără legătură cu hotelul din clădire.',
+  free: 'Plimbă-te singur', note: 'Demo-concept neoficial, fără legătură cu hotelul din clădire.',
   s1h: 'La apus', s1: 'Piața Universității și orașul din jur, ridicate în 3D după harta reală.',
   s2h: 'Noaptea', s2: 'Alegi ora, iar lumina se schimbă în tot orașul și în fiecare cameră.', lineText: 'Etajul 18', lineOver: 'deasupra străzii',
   s3: 'Două dormitoare, două băi și o terasă de aproape șapte metri, spre piață.', s3b: '72,31 m² utili și 16,14 m² de balcoane',
