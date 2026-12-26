@@ -40,19 +40,14 @@ The concept shows how a developer or an agency could present a property before a
 | City | Overture Maps, OpenStreetMap |
 | Website | HTML, CSS and JavaScript, without a framework |
 
-## Run locally
-
-```bash
-npm install
-npm run dev
-```
-
-Then open `http://localhost:8000`. `npm run build` prepares the files for publishing.
-
 ## Disclaimer
 
 This is an unofficial demo concept. The tower is modelled on a real building in University Square, but the project is not affiliated with the hotel that operates there, its brand or the owner of the building. The apartment is fictional and nothing shown here is an offer. The interior photos on the website were made with AI tools.
 
 Map data © OpenStreetMap contributors, through Overture Maps Foundation.
+
+## Copyright
+
+© 2026 Raul Ciolea. All rights reserved. The code, the 3D model and the design may not be copied or reused without written permission. Fonts, Three.js and the map data keep their own licences.
 
 Designed and developed by [Raul Ciolea](https://github.com/RaulCiolea).
