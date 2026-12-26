@@ -32,9 +32,13 @@ add('night', 1920, 960, 0.84, 1, ['stand', 'balcony1', OUT.p, OUT.t, 56]); add('
 for (let f = FLOOR0; f < FLOOR0 + FLOORS; f++) add('view-' + f, 1280, 800, 0.8, 0.58, ['view', f]);
 for (const n of ['kitchen_1', 'bathroom1_1', 'living_2', 'bedroom2_1']) { const [a, b, c, d] = SHOTS[n].crop; add(`vs-${n}-a`, c - a, d - b, 0.84, null, ['photo', n, a, b]); add(`vs-${n}-b`, c - a, d - b, 0.84, 0, ['match', n]); }
 add('tower', 900, 1500, 0.88, 0.58, ['tower']); add('plan', 1760, 1100, 0.86, 0.58, ['plan', false]); add('plan-p', 1170, 1170, 0.86, 0.58, ['plan', true]);
-// not on the page itself: the picture that appears when the link is shared, and two of the README
-add('preview', 1200, 630, 0.9, 0.58, ['hero'], { to: 'assets/preview.jpg' }); add('readme-exterior', 1600, 900, 0.86, 0.58, ['air', -0.1, -0.06, 230, [42, 44, -82], 34], { to: 'assets/readme/exterior.jpg' });
-add('readme-living', 1600, 900, 0.86, 0.58, ['stand', 'living', LIGHT.p, LIGHT.t, 58], { to: 'assets/readme/living.jpg' });
+// not on the page itself: the picture that appears when the link is shared, and those of the README
+add('preview', 1200, 630, 0.9, 0.58, ['hero'], { to: 'assets/preview.jpg' });
+const README = { // width, height, hour, camera
+  tower: [2000, 1000, 1, ['air', 0.22, 0.1, 250, [8, 52, -82], 30]], living: [1500, 1000, 0.58, ['stand', 'living', [-2.05, 1.45, -1.45], [-2.62, 1.02, 3.2], 60]], terrace: [1500, 1000, 0.58, ['stand', 'balcony1', [-3.9, 1.5, 5.45], [1.5, 0.95, 4.75], 60]],
+  bedroom: [1500, 1000, 0.58, ['stand', 'bedroom1', [3.3, 1.42, -2.6], [4.75, 0.86, 0.8], 58]], plan: [1500, 1000, 0.58, ['plan', false]],
+};
+for (const [id, [w, h, n, run]] of Object.entries(README)) add('readme-' + id, w, h, 0.88, n, run, { to: `assets/readme/${id}.jpg` });
 
 // ---- the page, served from this folder
 const type = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.jpg': 'image/jpeg' };

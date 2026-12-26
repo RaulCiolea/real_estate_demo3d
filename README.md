@@ -1,33 +1,58 @@
-# Interactive 3D Tour / Raul Ciolea
+<p align="center">
+  <a href="https://raulciolea.github.io/real_estate_demo3d/"><img src="assets/readme/tower.jpg" width="100%" alt="The tower at night, above the lights of Bucharest"></a>
+</p>
 
-A tower in the centre of Bucharest, the city around it and an apartment on the 18th floor, in 3D, right in the browser.
+<h1 align="center">Interactive 3D Tour / Raul Ciolea</h1>
 
-### [Open the live demo](https://raulciolea.github.io/real_estate_demo3d/)
+<p align="center">A property presentation you can walk through, live in the browser</p>
 
-![The tower at sunset](assets/readme/exterior.jpg)
-![The living room at sunset](assets/readme/living.jpg)
+<p align="center">
+  <a href="https://raulciolea.github.io/real_estate_demo3d/"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/demo-dark.svg"><img src="assets/readme/demo-light.svg" height="50" alt="View the live demo"></picture></a>
+</p>
 
-## What you can do
+## Overview
 
-- Walk through the apartment on your own, or take the guided tour
-- Change the light: day, sunset or night
-- See the whole apartment as a 3D plan
-- Go outside and look at the tower and the city
+Interactive 3D Tour presents a home together with its building and its city. Visitors see the tower above Bucharest, fly in at the 18th floor and walk through an 88 m² apartment, at midday, at sunset or at night.
 
-It works on phone, tablet and laptop, in English and Romanian.
+The concept shows how a developer or an agency could present a property before anyone can visit it. The rooms, the light and the view from the chosen floor are part of one 3D scene, drawn in real time on phone, tablet and laptop. The site is in English and Romanian.
 
-## Run it on your computer
+<p align="center">
+  <img src="assets/readme/living.jpg" width="49%" alt="The living room at sunset">
+  <img src="assets/readme/terrace.jpg" width="49%" alt="The terrace at sunset, above the city">
+  <img src="assets/readme/bedroom.jpg" width="49%" alt="The master bedroom">
+  <img src="assets/readme/plan.jpg" width="49%" alt="The apartment from above, as a 3D plan">
+</p>
 
+## Features
+
+- **Guided tour or free walk.** The camera leads from the tower through the main rooms, or the visitor moves freely by mouse, keyboard or touch.
+- **Midday, sunset and night.** The light changes in the rooms, on the tower and across the city.
+- **Seventeen floors.** The view over the city changes with the chosen floor.
+- **3D floor plan.** The apartment from above, with the name and area of every room.
+- **The city around it.** Streets, parks and buildings are modelled from open map data.
+
+## Technology
+
+| Part | Built with |
+|---|---|
+| 3D in the browser | Three.js, WebGL 2 |
+| Interior and light | Blender, path-traced light maps (Embree, Open Image Denoise) |
+| City | Overture Maps, OpenStreetMap |
+| Website | HTML, CSS and JavaScript, without a framework |
+
+## Run locally
+
+```bash
+npm install
+npm run dev
 ```
-npx serve .
-```
 
-The code is in `src/`. After a change, run `npm install` once and then `npm run build`.
+Then open `http://localhost:8000`. `npm run build` prepares the files for publishing.
 
-## About
+## Disclaimer
 
-This is an unofficial demo concept. It is not affiliated with the hotel in the building, its brand or the owner of the building. The apartment is fictional and nothing here is an offer. The pictures of the interior were made with AI tools.
+This is an unofficial demo concept. The tower is modelled on a real building in University Square, but the project is not affiliated with the hotel that operates there, its brand or the owner of the building. The apartment is fictional and nothing shown here is an offer. The interior photos on the website were made with AI tools.
 
-Map data: OpenStreetMap contributors, through Overture Maps Foundation.
+Map data © OpenStreetMap contributors, through Overture Maps Foundation.
 
-Made by Raul Ciolea with [three.js](https://threejs.org).
+Designed and developed by [Raul Ciolea](https://github.com/RaulCiolea).
